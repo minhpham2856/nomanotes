@@ -626,6 +626,21 @@ mark.nomanotes-needs-check.is-selected {
 	gap: 12px;
 }
 
+.nomanotes-glance {
+	overflow: hidden;
+}
+
+.nomanotes-glance .modal-content {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+.nomanotes-glance-bar {
+	flex-wrap: nowrap;
+	padding-top: 12px;
+}
+
 .nomanotes-actions {
 	justify-content: flex-start;
 }

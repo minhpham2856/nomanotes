@@ -308,6 +308,11 @@ textarea {
 	overflow: hidden;
 }
 
+.modal::-webkit-scrollbar-track,
+.popover .markdown-preview-view::-webkit-scrollbar-track {
+	margin-block: var(--nomanotes-radius);
+}
+
 .markdown-rendered :not(pre) > code,
 .markdown-source-view.mod-cm6 .cm-inline-code {
 	background: color-mix(in oklch, var(--nomanotes-accent) 12%, transparent);

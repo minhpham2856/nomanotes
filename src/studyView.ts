@@ -612,30 +612,25 @@ export class StudyView extends ItemView {
 
 class GlanceModal extends Modal {
 	private timer = 0;
-	private paused = false;
 
 	constructor(private view: StudyView, private text: string, private seconds: number) {
 		super(view.app);
 	}
 
 	onOpen() {
-		this.modalEl.addClass('nomanotes-view', 'nomanotes-modal');
+		this.modalEl.addClass('nomanotes-view', 'nomanotes-modal', 'nomanotes-glance');
 		this.titleEl.setText('Quick Glance');
-		const row = this.contentEl.createDiv({ cls: 'nomanotes-row' });
-		const clock = row.createDiv({ cls: 'nomanotes-pill' });
-		const pause = iconButton(row, 'pause', 'Pause', () => {
-			this.paused = !this.paused;
-			setIcon(pause, this.paused ? 'play' : 'pause');
-		});
-		button(row, 'Return to writing', () => this.close(), true);
 		void MarkdownRenderer.render(this.app, this.text, this.contentEl.createDiv({ cls: 'markdown-rendered nomanotes-markdown' }), this.view.path, this.view);
+		const bar = this.modalEl.createDiv({ cls: 'nomanotes-row nomanotes-glance-bar' });
+		const clock = bar.createDiv({ cls: 'nomanotes-pill' });
+		button(bar, 'Return to writing', () => this.close(), true);
 		const tick = () => {
 			clock.setText(`${this.seconds}s`);
 			if (this.seconds <= 0) this.close();
 		};
 		tick();
 		this.timer = window.setInterval(() => {
-			if (!this.paused) this.seconds--;
+			this.seconds--;
 			tick();
 		}, 1000);
 	}
