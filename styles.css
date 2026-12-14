@@ -241,8 +241,13 @@
 	gap: 16px;
 }
 
+.nomanotes-editor {
+	flex-grow: 2;
+}
+
 .nomanotes-results {
-	flex: 0 0 min(640px, 48%);
+	flex: 1 1 0;
+	min-width: 0;
 }
 
 .nomanotes-results.nomanotes-side {
