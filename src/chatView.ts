@@ -39,7 +39,7 @@ export class ChatView extends ItemView {
 	}
 
 	private threads(): TFile[] {
-		const root = this.plugin.data.settings.chatFolder + '/';
+		const root = this.plugin.dir('Chats') + '/';
 		return this.app.vault.getMarkdownFiles().filter((f) => f.path.startsWith(root)).sort((a, b) => b.stat.mtime - a.stat.mtime);
 	}
 
@@ -125,7 +125,7 @@ export class ChatView extends ItemView {
 		const md = chatMarkdown(t, new Date().toISOString());
 		const file = vault.getAbstractFileByPath(this.path);
 		if (file instanceof TFile) return vault.modify(file, md);
-		const root = this.plugin.data.settings.chatFolder;
+		const root = this.plugin.dir('Chats');
 		await this.plugin.folder(root);
 		const base = `${root}/${today()}-${slug(t.title)}`;
 		let path = `${base}.md`;
@@ -145,13 +145,13 @@ export class ChatView extends ItemView {
 		try {
 			const active = this.app.workspace.getActiveFile();
 			const named = t.note ? this.app.metadataCache.getFirstLinkpathDest(t.note, this.path) : null;
-			const file = this.useNote ? (active?.extension === 'md' && !active.path.startsWith(this.plugin.data.settings.chatFolder + '/') ? active : named) : null;
+			const file = this.useNote ? (active?.extension === 'md' && !active.path.startsWith(this.plugin.dir('Chats') + '/') ? active : named) : null;
 			const note = file ? stripFrontmatter(await this.app.vault.cachedRead(file)).slice(0, MAX_NOTE_CHARS) : null;
 			const { settings } = this.plugin.data;
 			const reply = await complete(http, settings, chatSystem(file?.basename ?? '', note), t.messages);
 			t.messages.push({ role: 'assistant', content: reply });
 			t.title ||= content.replace(/\s+/g, ' ').slice(0, 60);
-			if (file) t.note = this.app.metadataCache.fileToLinktext(file, this.path || settings.chatFolder);
+			if (file) t.note = this.app.metadataCache.fileToLinktext(file, this.path || this.plugin.dir('Chats'));
 			t.model = settings.model;
 			await this.persist().catch((error) => new Notice('Nomanotes: ' + (error as Error).message));
 		} catch (error) {

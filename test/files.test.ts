@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analysisMarkdown, attemptMarkdown, chatMarkdown, highlighted, parseChat, safeName, slug, today } from '../src/files';
+import { analysisMarkdown, attemptMarkdown, chatMarkdown, highlighted, parseChat, questionsMarkdown, safeName, slug, today } from '../src/files';
 import { assess, coverage, locate, readGrades, readUnits, sections } from '../src/study';
 
 const units = readUnits({ units: [
@@ -57,5 +57,18 @@ describe('files', () => {
 		expect(md).toContain('| 85% (target 80%) | +45% from 40% | 2 | 70% |');
 		expect(md).toContain('### X\n\nOmitted in 2 of 2 attempts');
 		expect(md).toContain('- **1 day** Recall');
+	});
+
+	it('writes question sets with answers and results', () => {
+		const questions = [
+			{ id: 'q1', type: 'single_choice' as const, prompt: 'Pick', options: ['A', 'B'], correct: [1], sampleAnswer: 'B', concept: 'C1' },
+			{ id: 'q2', type: 'open' as const, prompt: 'Explain', options: [], correct: [], sampleAnswer: 'S', concept: 'C2' },
+		];
+		const answers = new Map<string, number[] | string>([['q1', [0]], ['q2', 'Mine']]);
+		expect(questionsMarkdown({ source: 'Bio', difficulty: 'foundational', questions, answers, results: null })).not.toContain('correct:');
+		const md = questionsMarkdown({ source: 'Bio', difficulty: 'foundational', questions, answers, results: new Map([['q1', { mark: 'missed', feedback: '' }], ['q2', { mark: 'partial', feedback: 'Good' }]]) });
+		expect(md).toContain('note: "[[Bio]]"\ndifficulty: "foundational"\nquestions: 2\ncorrect: 0');
+		expect(md).toContain('## 1. C1\n\nPick\n\n- [x] A\n- [ ] B **(correct)**\n\n**Missed**');
+		expect(md).toContain('**Your answer:** Mine\n\n**Correct** · Good\n\n**Sample answer:** S');
 	});
 });

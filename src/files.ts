@@ -1,5 +1,5 @@
 import type { Message } from './ai';
-import { locate, type Assessment } from './study';
+import { locate, type Assessment, type Question, type Result } from './study';
 
 export function safeName(name: string): string {
 	return name.replace(/[\\/:*?"<>|#^[\]]/g, '').trim() || 'Untitled';
@@ -112,4 +112,26 @@ ${String(raw?.coreLessonSummary ?? '').trim()}
 
 ${String(raw?.progressTrajectoryAnalysis ?? '').trim()}
 ` + (plan ? `\n## Spaced review plan\n\n${plan}\n` : '');
+}
+
+export interface QuestionSet {
+	source: string;
+	difficulty: string;
+	questions: Question[];
+	answers: Map<string, number[] | string>;
+	results: Map<string, Result> | null;
+}
+
+export function questionsMarkdown(s: QuestionSet): string {
+	const got = s.results && [...s.results.values()].filter((r) => r.mark === 'got_it').length;
+	return yaml({ note: `[[${s.source}]]`, difficulty: s.difficulty, questions: s.questions.length, ...(got === null ? {} : { correct: got }) }) +
+		s.questions.map((q, i) => {
+			const answer = s.answers.get(q.id);
+			const result = s.results?.get(q.id);
+			const body = q.type === 'open'
+				? (answer ? `**Your answer:** ${answer}\n` : '')
+				: q.options.map((o, j) => `- [${Array.isArray(answer) && answer.includes(j) ? 'x' : ' '}] ${o}${result && q.correct.includes(j) ? ' **(correct)**' : ''}`).join('\n') + '\n';
+			const verdict = result ? `\n**${{ got_it: 'Correct', partial: 'Partial', missed: 'Missed' }[result.mark]}**${result.feedback ? ` · ${result.feedback}` : ''}\n\n**Sample answer:** ${q.sampleAnswer}\n` : '';
+			return `\n## ${i + 1}. ${q.concept}\n\n${q.prompt}\n\n${body}${verdict}`;
+		}).join('');
 }

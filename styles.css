@@ -1,13 +1,43 @@
 .nomanotes-view {
 	font-family: var(--font-text);
+	line-height: 1.5;
+	container-type: inline-size;
 	--nomanotes-outer: 24px;
 	--nomanotes-inner: 12px;
 }
 
 .nomanotes-view button,
 .nomanotes-view textarea,
-.nomanotes-view select {
+.nomanotes-view select,
+.nomanotes-view input {
 	font-family: inherit;
+	font-size: inherit;
+}
+
+.nomanotes-view h3 {
+	font-size: var(--font-ui-large);
+}
+
+.nomanotes-view h4 {
+	font-size: var(--font-ui-medium);
+	margin: 0;
+}
+
+.nomanotes-view .nomanotes-markdown,
+.nomanotes-message,
+.nomanotes-view textarea {
+	font-size: var(--font-text-size);
+}
+
+.nomanotes-settings .setting-item {
+	align-items: center;
+}
+
+.nomanotes-settings .setting-item-info {
+	align-self: stretch;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
 }
 
 .nomanotes-page {
@@ -60,7 +90,6 @@
 }
 
 .nomanotes-nested,
-.nomanotes-item,
 .nomanotes-option,
 .nomanotes-view textarea {
 	border-radius: var(--nomanotes-inner);
@@ -73,7 +102,6 @@
 	resize: vertical;
 	border: none;
 	box-shadow: none;
-	font-size: var(--font-text-size);
 	line-height: 1.5;
 }
 
@@ -125,28 +153,11 @@
 
 .nomanotes-muted {
 	color: var(--text-muted);
-	font-size: var(--font-ui-small);
 }
 
 .nomanotes-busy {
 	align-items: center;
 	color: var(--text-muted);
-}
-
-.nomanotes-summary {
-	align-items: flex-start;
-}
-
-.nomanotes-score {
-	font-size: 2em;
-	font-weight: 700;
-	line-height: 1;
-}
-
-.nomanotes-counts {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
 }
 
 .nomanotes-badge {
@@ -155,7 +166,6 @@
 	gap: 6px;
 	padding: 2px 10px;
 	border-radius: 999px;
-	font-size: var(--font-ui-small);
 	font-weight: 600;
 	background: var(--background-modifier-hover);
 	text-transform: capitalize;
@@ -181,25 +191,8 @@
 	box-shadow: inset 0 0 0 1px var(--text-normal);
 }
 
-.nomanotes-list {
-	gap: 8px;
-}
-
-.nomanotes-item {
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-}
-
 .nomanotes-statement {
 	font-weight: 600;
-}
-
-.nomanotes-item blockquote {
-	margin: 0;
-	padding-left: 12px;
-	border-left: 2px solid var(--text-faint);
-	color: var(--text-muted);
 }
 
 .nomanotes-markdown > :first-child {
@@ -280,7 +273,6 @@
 	align-items: center;
 	gap: 6px;
 	color: var(--text-muted);
-	font-size: var(--font-ui-small);
 	cursor: pointer;
 }
 
@@ -291,27 +283,53 @@
 
 .nomanotes-page.is-wide {
 	max-width: 1280px;
+	height: 100%;
+	box-sizing: border-box;
 	padding: 24px 16px;
 }
 
 .nomanotes-recall-layout {
+	flex: 1;
+	min-height: 0;
 	display: flex;
-	flex-wrap: wrap;
-	align-items: flex-start;
 	gap: 16px;
 }
 
 .nomanotes-editor {
-	flex: 1 1 420px;
+	flex: 1 1 0;
 	min-width: 0;
 }
 
 .nomanotes-results {
-	flex: 1 1 340px;
-	max-width: 480px;
+	flex: 0 1 460px;
+	min-width: 0;
+	overflow-y: auto;
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
+}
+
+.nomanotes-results > * {
+	flex-shrink: 0;
+}
+
+@container (max-width: 860px) {
+	.nomanotes-page.is-wide {
+		height: auto;
+	}
+
+	.nomanotes-recall-layout {
+		flex-direction: column;
+	}
+
+	.nomanotes-results {
+		flex: none;
+		overflow: visible;
+	}
+
+	.nomanotes-view .nomanotes-editor-wrap textarea {
+		height: 60vh;
+	}
 }
 
 .nomanotes-tools {
@@ -342,7 +360,6 @@
 	padding: 4px 12px;
 	border-radius: 999px;
 	background: var(--background-primary);
-	font-size: var(--font-ui-small);
 	font-weight: 600;
 }
 
@@ -357,7 +374,6 @@
 	padding: 4px 12px;
 	box-shadow: none;
 	background: var(--background-primary);
-	font-size: var(--font-ui-small);
 	cursor: pointer;
 }
 
@@ -367,6 +383,9 @@
 }
 
 .nomanotes-editor-wrap {
+	flex: 1;
+	min-height: 0;
+	display: flex;
 	position: relative;
 	border-radius: var(--nomanotes-inner);
 	background: var(--background-primary);
@@ -393,8 +412,8 @@
 .nomanotes-view .nomanotes-editor-wrap textarea {
 	position: relative;
 	display: block;
-	height: 60vh;
-	min-height: 320px;
+	height: 100%;
+	min-height: 240px;
 	resize: none;
 	background: transparent;
 	overflow-y: auto;

@@ -33,6 +33,15 @@ export interface Question {
 	concept: string;
 }
 
+export interface Attempt {
+	number: number;
+	scope: 'full' | 'missed';
+	recall: string;
+	grades: Grade[];
+	result: Assessment;
+	path: string;
+}
+
 export interface Result {
 	mark: Mark;
 	feedback: string;

@@ -2,12 +2,13 @@ import { FuzzySuggestModal, normalizePath, Plugin, TFile, type WorkspaceLeaf } f
 import { ChatView, CHAT_VIEW } from './chatView';
 import { DEFAULT_SETTINGS, NomanotesSettingTab, type Settings } from './settings';
 import { StudyView, STUDY_VIEW, type Mode } from './studyView';
-import { addDays, DUE, type IdeaUnit, type Question } from './study';
+import { addDays, DUE, type Attempt, type IdeaUnit, type Question } from './study';
 
 export interface Data {
 	settings: Settings;
 	ideas: Record<string, { hash: string; units: IdeaUnit[] }>;
-	questions: Record<string, { hash: string; questions: Question[] }>;
+	questions: Record<string, { hash: string; questions: Question[]; path?: string }>;
+	recalls: Record<string, { session: string; due: string; attempts: Attempt[] }>;
 }
 
 export default class NomanotesPlugin extends Plugin {
@@ -19,6 +20,7 @@ export default class NomanotesPlugin extends Plugin {
 			settings: { ...DEFAULT_SETTINGS, ...(stored.settings && { preset: stored.settings.provider === 'openai' ? 'custom' : stored.settings.provider }), ...stored.settings },
 			ideas: stored.ideas ?? {},
 			questions: stored.questions ?? {},
+			recalls: stored.recalls ?? {},
 		};
 
 		this.registerView(CHAT_VIEW, (leaf) => new ChatView(leaf, this));
@@ -40,7 +42,7 @@ export default class NomanotesPlugin extends Plugin {
 		}));
 
 		this.registerEvent(this.app.vault.on('rename', async (file, oldPath) => {
-			for (const store of [this.data.ideas, this.data.questions] as Record<string, unknown>[]) {
+			for (const store of [this.data.ideas, this.data.questions, this.data.recalls] as Record<string, unknown>[]) {
 				if (!(oldPath in store)) continue;
 				store[file.path] = store[oldPath];
 				delete store[oldPath];
@@ -51,6 +53,17 @@ export default class NomanotesPlugin extends Plugin {
 
 	async save() {
 		await this.saveData(this.data);
+	}
+
+	dir(kind: 'Chats' | 'Recalls' | 'Questions'): string {
+		return normalizePath(`${this.data.settings.folder}/${kind}`);
+	}
+
+	async write(path: string, md: string) {
+		const file = this.app.vault.getAbstractFileByPath(path);
+		if (file instanceof TFile) return this.app.vault.modify(file, md);
+		await this.folder(path.split('/').slice(0, -1).join('/'));
+		await this.app.vault.create(path, md);
 	}
 
 	async folder(path: string) {

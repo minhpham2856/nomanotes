@@ -8,8 +8,7 @@ export interface Settings extends Provider {
 	questionCount: number;
 	difficulty: Difficulty;
 	threshold: number;
-	recallFolder: string;
-	chatFolder: string;
+	folder: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -22,16 +21,13 @@ export const DEFAULT_SETTINGS: Settings = {
 	questionCount: 5,
 	difficulty: 'foundational',
 	threshold: 80,
-	recallFolder: 'Recalls',
-	chatFolder: 'Chats',
+	folder: 'Nomanotes',
 };
 
 export const http: Http = async (request) => {
 	const res = await requestUrl({ ...request, throw: false });
 	return { status: res.status, text: res.text };
 };
-
-const folder = (value: string, fallback: string) => normalizePath(value.trim() || fallback);
 
 export class NomanotesSettingTab extends PluginSettingTab {
 	constructor(app: App, private plugin: NomanotesPlugin) {
@@ -43,6 +39,7 @@ export class NomanotesSettingTab extends PluginSettingTab {
 		const s = this.plugin.data.settings;
 		const save = () => this.plugin.save();
 		containerEl.empty();
+		containerEl.addClass('nomanotes-settings');
 
 		new Setting(containerEl).setName('Provider').addDropdown((d) => d
 			.addOptions(Object.fromEntries(Object.entries(PRESETS).map(([id, p]) => [id, p.label])))
@@ -69,11 +66,8 @@ export class NomanotesSettingTab extends PluginSettingTab {
 			.setLimits(0, 1, 0.1).setValue(s.temperature).setDynamicTooltip()
 			.onChange(async (value) => { s.temperature = value; await save(); }));
 
-		new Setting(containerEl).setName('Recall folder')
-			.addText((t) => t.setPlaceholder('Recalls').setValue(s.recallFolder).onChange(async (value) => { s.recallFolder = folder(value, 'Recalls'); await save(); }));
-
-		new Setting(containerEl).setName('Chat folder')
-			.addText((t) => t.setPlaceholder('Chats').setValue(s.chatFolder).onChange(async (value) => { s.chatFolder = folder(value, 'Chats'); await save(); }));
+		new Setting(containerEl).setName('Folder').setDesc('Chats, Recalls and Questions are saved inside.')
+			.addText((t) => t.setPlaceholder('Nomanotes').setValue(s.folder).onChange(async (value) => { s.folder = normalizePath(value.trim() || 'Nomanotes'); await save(); }));
 
 		new Setting(containerEl).setName('Test connection').addButton((b) => b.setButtonText('Test').onClick(async () => {
 			b.setDisabled(true);

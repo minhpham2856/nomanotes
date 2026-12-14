@@ -1,26 +1,17 @@
 import { ItemView, MarkdownRenderer, Modal, normalizePath, Notice, setIcon, TFile, type ViewStateResult, type WorkspaceLeaf } from 'obsidian';
 import { completeJson } from './ai';
-import { analysisMarkdown, attemptMarkdown, safeName, today } from './files';
+import { analysisMarkdown, attemptMarkdown, questionsMarkdown, safeName, today } from './files';
 import { analysisPrompt, assessPrompt, DIFFICULTIES, gradePrompt, ideasPrompt, questionsPrompt, SYSTEM, type Difficulty } from './prompts';
 import { http } from './settings';
 import {
 	addDays, assess, DUE, hash, locate, markChoice, MAX_NOTE_CHARS, nextInterval, readGrades, readMarks, readQuestions, readUnits,
-	sections, stripFrontmatter, type Assessment, type Grade, type Question, type Result,
+	sections, stripFrontmatter, type Assessment, type Attempt, type Grade, type Question, type Result,
 } from './study';
 import { badge, button, iconButton } from './ui';
 import type NomanotesPlugin from './main';
 
 export const STUDY_VIEW = 'nomanotes-study';
 export type Mode = 'recall' | 'questions';
-
-interface Attempt {
-	number: number;
-	scope: 'full' | 'missed';
-	recall: string;
-	grades: Grade[];
-	result: Assessment;
-	path: string;
-}
 
 export class StudyView extends ItemView {
 	path = '';
@@ -67,7 +58,9 @@ export class StudyView extends ItemView {
 	async setState(state: { path?: string; mode?: Mode }, result: ViewStateResult) {
 		const changed = state.path !== undefined && state.path !== this.path;
 		if (changed) {
-			Object.assign(this, { draft: '', attempts: [], selected: -1, segment: -1, section: '', assisted: false, missedRound: null, session: '', due: '' });
+			const saved = this.plugin.data.recalls[state.path!];
+			const live = saved?.session.split('/').pop()!.startsWith(today()) ? saved : undefined;
+			Object.assign(this, { draft: '', attempts: live?.attempts ?? [], selected: (live?.attempts.length ?? 0) - 1, segment: -1, section: '', assisted: false, missedRound: null, session: live?.session ?? '', due: live?.due ?? '' });
 			this.checked.clear();
 			this.answers.clear();
 			this.results = null;
@@ -316,6 +309,8 @@ export class StudyView extends ItemView {
 			}
 			const { path, number } = await this.saveAttempt(file, recall, result, scope);
 			this.attempts.push({ number, scope, recall, grades, result, path });
+			this.plugin.data.recalls[file.path] = { session: this.session, due: this.due, attempts: this.attempts };
+			await this.plugin.save();
 			this.selected = this.attempts.length - 1;
 			this.segment = -1;
 			this.missedRound = null;
@@ -326,7 +321,7 @@ export class StudyView extends ItemView {
 	private async saveAttempt(file: TFile, recall: string, result: Assessment, scope: Attempt['scope']) {
 		const { vault, metadataCache } = this.app;
 		if (!this.session) {
-			const base = normalizePath(`${this.plugin.data.settings.recallFolder}/${safeName(file.basename)}`);
+			const base = normalizePath(`${this.plugin.dir('Recalls')}/${safeName(file.basename)}`);
 			let n = 1;
 			while (vault.getAbstractFileByPath(`${base}/${today()}-session-${n}`)) n++;
 			this.session = `${base}/${today()}-session-${n}`;
@@ -352,6 +347,7 @@ export class StudyView extends ItemView {
 		const el = this.resultsEl;
 		const a = this.attempt;
 		if (!el || !a) return;
+		const top = el.scrollTop;
 		el.empty();
 		const threshold = this.plugin.data.settings.threshold;
 		const r = a.result;
@@ -423,6 +419,7 @@ export class StudyView extends ItemView {
 			guide.createDiv({ text: r.guidance });
 		}
 		this.trajectory(el, threshold);
+		el.scrollTop = top;
 	}
 
 	private tag(parent: HTMLElement, accurate: boolean, text: string) {
@@ -489,9 +486,7 @@ export class StudyView extends ItemView {
 			const raw = await completeJson(http, settings, SYSTEM, analysisPrompt(this.scoped(text), log, settings.threshold));
 			const path = `${this.session}/analysis.md`;
 			const md = analysisMarkdown(raw, this.app.metadataCache.fileToLinktext(file, path), full.map((a) => a.result.score), settings.threshold);
-			const existing = this.app.vault.getAbstractFileByPath(path);
-			if (existing instanceof TFile) await this.app.vault.modify(existing, md);
-			else await this.app.vault.create(path, md);
+			await this.plugin.write(path, md);
 			new AnalysisModal(this, md, path).open();
 		});
 	}
@@ -541,10 +536,14 @@ export class StudyView extends ItemView {
 			const raw = await completeJson(http, settings, SYSTEM, questionsPrompt(text, file.basename, settings.questionCount, settings.difficulty, []));
 			const list = readQuestions(raw);
 			if (!list.length) throw new Error('No usable questions came back. Try again.');
-			questions[file.path] = { hash: hash(text), questions: list };
+			const base = `${this.plugin.dir('Questions')}/${safeName(file.basename)}/${today()}-set-`;
+			let n = 1;
+			while (this.app.vault.getAbstractFileByPath(`${base}${n}.md`)) n++;
+			questions[file.path] = { hash: hash(text), questions: list, path: `${base}${n}.md` };
 			this.answers.clear();
 			this.results = null;
 			await this.plugin.save();
+			await this.writeQuestions();
 		});
 	}
 
@@ -602,7 +601,21 @@ export class StudyView extends ItemView {
 				for (const [id, result] of readMarks(raw, open.map((q) => q.id))) results.set(id, result);
 			}
 			this.results = results;
+			await this.writeQuestions();
 		});
+	}
+
+	private async writeQuestions() {
+		const set = this.plugin.data.questions[this.path];
+		const file = this.file;
+		if (!set?.path || !file) return;
+		await this.plugin.write(set.path, questionsMarkdown({
+			source: this.app.metadataCache.fileToLinktext(file, set.path),
+			difficulty: this.plugin.data.settings.difficulty,
+			questions: set.questions,
+			answers: this.answers,
+			results: this.results,
+		}));
 	}
 }
 
