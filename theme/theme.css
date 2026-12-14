@@ -9,10 +9,49 @@ body {
 	--radius-l: 24px;
 	--radius-xl: 24px;
 	--modal-radius: 24px;
-	--button-radius: 999px;
-	--input-radius: 12px;
+	--menu-radius: 24px;
+	--notice-radius: 24px;
+	--setting-items-radius: 24px;
+	--tab-switcher-preview-radius: 24px;
+	--mobile-sidebar-radius: 24px;
+	--status-bar-radius: 24px 0 0 0;
+	--tab-radius-active: 12px 12px 0 0;
 	--callout-radius: 12px;
+	--code-radius: 12px;
+	--mermaid-radius: 12px;
+	--footnote-radius: 12px;
+	--image-radius: 12px;
+	--textarea-radius: 12px;
+	--nav-item-radius: 12px;
+	--metadata-property-radius: 12px;
+	--metadata-property-radius-hover: 12px;
+	--metadata-property-radius-focus: 12px;
+	--bases-cards-radius: 12px;
+	--bases-embed-border-radius: 12px;
+	--bases-table-container-border-radius: 12px;
+	--bases-property-menu-item-radius: 12px;
 	--checkbox-radius: 6px;
+	--button-radius: 999px;
+	--input-radius: 999px;
+	--search-input-radius: 999px;
+	--clickable-icon-radius: 999px;
+	--view-header-action-radius: 999px;
+	--embed-action-radius: 999px;
+	--embed-actions-radius: 999px;
+	--canvas-controls-radius: 999px;
+	--vault-profile-radius: 999px;
+	--tooltip-radius: 999px;
+	--tag-radius: 999px;
+	--pill-radius: 999px;
+	--nav-tag-radius: 999px;
+	--hotkey-radius: 999px;
+	--toggle-radius: 999px;
+	--toggle-thumb-radius: 999px;
+	--slider-thumb-radius: 999px;
+	--scrollbar-radius: 999px;
+	--swatch-radius: 999px;
+	--tab-radius: 999px;
+	--navbar-radius: 999px;
 	--table-header-background: transparent;
 	--table-header-background-hover: transparent;
 	--table-row-alt-background: transparent;
@@ -61,6 +100,25 @@ body {
 button,
 .mod-cta {
 	border-radius: var(--button-radius);
+}
+
+textarea {
+	border-radius: var(--textarea-radius);
+}
+
+.menu,
+.suggestion-container {
+	padding: 12px;
+}
+
+.suggestion-container,
+.popover {
+	border-radius: 24px;
+	overflow: hidden;
+}
+
+.modal {
+	padding: 24px;
 }
 
 .theme-dark button:not(.clickable-icon) {
