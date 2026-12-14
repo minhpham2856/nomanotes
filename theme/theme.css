@@ -471,3 +471,16 @@ body:has(> .mod-inside-iframe) {
 	background: var(--background-secondary);
 	padding: var(--nomanotes-gap);
 }
+
+.workspace-split.mod-root .workspace-tab-header-container {
+	padding-inline-start: 0;
+}
+
+.workspace-split.mod-root .workspace-tab-header-container-inner {
+	margin-inline-start: 0;
+	padding-inline-start: 0;
+}
+
+.workspace-split.mod-root .workspace-tab-header-container .workspace-tab-header.is-active:first-child::before {
+	display: none;
+}
