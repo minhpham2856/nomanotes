@@ -41,7 +41,7 @@ describe('files', () => {
 		expect(result.segments.map((s) => s.accurate)).toEqual([true, false]);
 		expect(locate(recall, result.segments).map((r) => r.start)).toEqual([0, 18]);
 		expect(highlighted(recall, result.segments)).toBe('<mark class="nomanotes-accurate">Cells make ATP</mark>.\n- <mark class="nomanotes-needs-check">membranes: one</mark>');
-		const md = attemptMarkdown({ source: 'Bio', session: '2026-01-05-session-1', number: 2, scope: 'full', recall, result, threshold: 80, created: 'now' });
+		const md = attemptMarkdown({ source: 'Bio', session: '2026-01-05-session-1', number: 2, recall, result, threshold: 80, created: 'now' });
 		expect(md).toContain('note: "[[Bio]]"\nsession: "2026-01-05-session-1"\nattempt: 2');
 		expect(md).toContain('### Accurate Concepts (1)\n\n- **Cells make ATP** Right.');
 		expect(md).toContain('### Missing / Needs Check (1)\n\n- **Mitochondria have two membranes** Misconception. There are two.');

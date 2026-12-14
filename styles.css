@@ -49,6 +49,11 @@
 	gap: 16px;
 }
 
+.nomanotes-page.is-narrow {
+	max-width: 1080px;
+	margin: 0 auto;
+}
+
 .nomanotes-head,
 .nomanotes-row {
 	display: flex;
@@ -384,12 +389,30 @@
 }
 
 .nomanotes-tools {
+	gap: 4px;
+	flex-wrap: nowrap;
+	white-space: nowrap;
+}
+
+.nomanotes-tools .nomanotes-toggle {
+	margin-left: 12px;
+}
+
+.nomanotes-words {
+	margin-left: auto;
+}
+
+.nomanotes-score {
+	display: flex;
+	flex-direction: column;
 	gap: 2px;
 }
 
-.nomanotes-tools .mod-primary,
-.nomanotes-words {
-	margin-left: auto;
+.nomanotes-score-value {
+	font-size: 2em;
+	font-weight: 700;
+	line-height: 1.1;
+	font-variant-numeric: tabular-nums;
 }
 
 .nomanotes-words + .mod-primary {
@@ -599,4 +622,8 @@ mark.nomanotes-needs-check,
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
+}
+
+.nomanotes-actions {
+	justify-content: flex-start;
 }

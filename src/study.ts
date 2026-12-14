@@ -35,7 +35,6 @@ export interface Question {
 
 export interface Attempt {
 	number: number;
-	scope: 'full' | 'missed';
 	recall: string;
 	grades: Grade[];
 	result: Assessment;

@@ -5,6 +5,7 @@ AI chat, active recall and practice questions for your notes, using your own AI 
 - **Chat**: ask about the open note in the right sidebar.
 - **Recall**: write what you remember; each idea is graded covered, partial, missing or misconception, and the next recall date goes into the note's frontmatter (`nomanotes-due`).
 - **Questions**: generate single choice, multiple choice and open questions, answer them, and check. Open answers are graded by the model.
+- **Saved in your vault**: everything goes under one folder, `Nomanotes/` by default: `Chats/` (editable chat threads), `Recalls/<Note>/<date>-session-N/attempt-N.md` and `Questions/<Note>/<date>-set-N.md`. The Recall screen reads its history from plugin data, so editing an attempt note never changes it.
 - **Notes due for recall**: command palette list of notes whose `nomanotes-due` is today or earlier.
 
 ## Install
@@ -14,8 +15,6 @@ Unzip `nomanotes.zip` into `<vault>/.obsidian/plugins/`, so the files sit in `.o
 Optional theme: unzip `nomanotes-theme.zip` into `<vault>/.obsidian/themes/` and pick **Nomanotes** under Settings → Appearance.
 
 ## Providers
-
-Settings → Nomanotes:
 
 Pick a provider under Settings → Nomanotes and paste your key; the base URL and a default model fill in:
 

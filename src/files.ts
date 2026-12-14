@@ -54,7 +54,6 @@ export interface SavedAttempt {
 	source: string;
 	session: string;
 	number: number;
-	scope: 'full' | 'missed';
 	recall: string;
 	result: Assessment;
 	threshold: number;
@@ -68,7 +67,6 @@ export function attemptMarkdown(a: SavedAttempt): string {
 		note: `[[${a.source}]]`,
 		session: a.session,
 		attempt: a.number,
-		scope: a.scope,
 		score: r.score,
 		target: a.threshold,
 		recalled: r.recalled,

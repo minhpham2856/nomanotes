@@ -22,11 +22,9 @@ export class StudyView extends ItemView {
 	private attempts: Attempt[] = [];
 	private selected = -1;
 	private segment = -1;
-	private section = '';
 	private cues = false;
 	private checked = new Set<string>();
 	private assisted = false;
-	private missedRound: Grade[] | null = null;
 	private session = '';
 	private due = '';
 	private resultsEl: HTMLElement | null = null;
@@ -62,7 +60,7 @@ export class StudyView extends ItemView {
 		if (changed) {
 			const saved = this.plugin.data.recalls[state.path!];
 			const live = saved?.session.split('/').pop()!.startsWith(today()) ? saved : undefined;
-			Object.assign(this, { draft: '', attempts: live?.attempts ?? [], selected: (live?.attempts.length ?? 0) - 1, segment: -1, section: '', assisted: false, missedRound: null, session: live?.session ?? '', due: live?.due ?? '' });
+			Object.assign(this, { draft: '', attempts: live?.attempts ?? [], selected: (live?.attempts.length ?? 0) - 1, segment: -1, assisted: false, session: live?.session ?? '', due: live?.due ?? '' });
 			this.checked.clear();
 			this.answers.clear();
 			this.results = null;
@@ -115,7 +113,7 @@ export class StudyView extends ItemView {
 		const file = this.file;
 		this.resultsEl = null;
 		this.navEl = null;
-		const page = root.createDiv({ cls: 'nomanotes-page' });
+		const page = root.createDiv({ cls: ['nomanotes-page', this.mode === 'questions' ? 'is-narrow' : ''] });
 		const head = page.createDiv({ cls: 'nomanotes-head' });
 		head.createEl('h3', { text: file?.basename ?? 'Pick a note' });
 		const tabs = head.createDiv({ cls: 'nomanotes-tabs' });
@@ -142,44 +140,8 @@ export class StudyView extends ItemView {
 		return this.attempts[this.selected];
 	}
 
-	private scoped(text: string): string {
-		return sections(text).find((s) => s.title === this.section)?.content ?? text;
-	}
-
 	private renderEditor(card: HTMLElement) {
 		const { settings } = this.plugin.data;
-		const top = card.createDiv({ cls: 'nomanotes-row' });
-		const list = sections(this.source);
-		if (list.length > 1) {
-			const select = top.createEl('select', { cls: 'dropdown' });
-			select.createEl('option', { text: 'Full note', value: '' });
-			for (const s of list) select.createEl('option', { text: `${'  '.repeat(s.level - 1)}${s.title}`, value: s.title });
-			select.value = this.section;
-			select.addEventListener('change', () => {
-				this.section = select.value;
-				this.checked.clear();
-				this.render();
-			});
-		}
-		const target = top.createEl('label', { cls: 'nomanotes-toggle' });
-		target.createSpan({ text: 'Target' });
-		const input = target.createEl('input', { type: 'number', cls: 'nomanotes-target', attr: { min: '10', max: '100', step: '5' } });
-		input.value = String(settings.threshold);
-		input.addEventListener('change', async () => {
-			settings.threshold = Math.min(100, Math.max(10, Number(input.value) || 80));
-			await this.plugin.save();
-			this.render();
-		});
-		target.createSpan({ text: '%' });
-		const pill = top.createDiv({ cls: 'nomanotes-pill' });
-		if (this.missedRound) {
-			pill.setText(`Missed-ideas round · ${this.missedRound.length} ${this.missedRound.length === 1 ? 'idea' : 'ideas'} to recall`);
-			button(top, 'Back to full recall', () => {
-				this.missedRound = null;
-				this.render();
-			});
-		} else pill.setText(`Attempt ${this.attempts.filter((a) => a.scope === 'full').length + 1}`);
-
 		const tools = card.createDiv({ cls: 'nomanotes-row nomanotes-tools' });
 		iconButton(tools, 'undo-2', 'Undo', () => this.edit('undo'));
 		iconButton(tools, 'redo-2', 'Redo', () => this.edit('redo'));
@@ -199,13 +161,23 @@ export class StudyView extends ItemView {
 			this.render();
 		});
 		cue.toggleClass('is-active', this.cues);
+		const target = tools.createEl('label', { cls: 'nomanotes-toggle' });
+		target.createSpan({ text: 'Target' });
+		const input = target.createEl('input', { type: 'number', cls: 'nomanotes-target', attr: { min: '10', max: '100', step: '5' } });
+		input.value = String(settings.threshold);
+		input.addEventListener('change', async () => {
+			settings.threshold = Math.min(100, Math.max(10, Number(input.value) || 80));
+			await this.plugin.save();
+			this.render();
+		});
+		target.createSpan({ text: '%' });
+		tools.createDiv({ cls: 'nomanotes-pill', text: `Attempt ${this.attempts.length + 1}` });
 		const words = tools.createSpan({ cls: 'nomanotes-muted nomanotes-words' });
 		button(tools, 'Check recall', () => this.checkRecall(), true).setAttr('aria-label', 'Ctrl+Enter');
 		if (this.assisted) card.createDiv({ cls: 'nomanotes-muted', text: 'Notes opened or draft restored' });
 
 		if (this.cues) {
-			const parent = list.find((s) => s.title === this.section);
-			const cues = sections(this.scoped(this.source)).filter((s) => s !== parent && s.title !== parent?.title && s.title !== this.file?.basename);
+			const cues = sections(this.source).filter((s) => s.title !== this.file?.basename);
 			const box = card.createDiv({ cls: 'nomanotes-cues' });
 			if (!cues.length) box.createSpan({ cls: 'nomanotes-muted', text: 'No headings to use as cues' });
 			for (const c of cues) {
@@ -277,7 +249,7 @@ export class StudyView extends ItemView {
 
 	private glance() {
 		this.assisted = true;
-		new GlanceModal(this, this.scoped(this.source), this.attempt?.result.glance ?? 30).open();
+		new GlanceModal(this, this.source, this.attempt?.result.glance ?? 30).open();
 		this.render();
 	}
 
@@ -285,23 +257,18 @@ export class StudyView extends ItemView {
 		const recall = this.draft;
 		if (!recall.trim()) return void new Notice('Nomanotes: write your recall first');
 		await this.run('Checking your recall…', async () => {
-			const { file, text: full } = await this.note();
-			const text = this.scoped(full);
+			const { file, text } = await this.note();
 			const { settings, ideas } = this.plugin.data;
-			const key = this.section ? `${file.path}#${this.section}` : file.path;
-			let units = ideas[key]?.hash === hash(text) ? ideas[key]!.units : [];
+			let units = ideas[file.path]?.hash === hash(text) ? ideas[file.path]!.units : [];
 			if (!units.length) {
 				units = readUnits(await completeJson(http, settings, SYSTEM, ideasPrompt(text, file.basename)));
 				if (!units.length) throw new Error('No ideas found in this note.');
-				ideas[key] = { hash: hash(text), units };
+				ideas[file.path] = { hash: hash(text), units };
 				await this.plugin.save();
 			}
-			const scope = this.missedRound ? 'missed' : 'full';
-			const target = this.missedRound?.map((g) => g.unit) ?? units;
-			const grades = readGrades(await completeJson(http, settings, SYSTEM, assessPrompt(target, recall)), target, recall);
+			const grades = readGrades(await completeJson(http, settings, SYSTEM, assessPrompt(units, recall)), units, recall);
 			const result = assess(grades, recall);
-			if (scope === 'full' && !this.section) {
-				await this.app.fileManager.processFrontMatter(file, (fm) => {
+			await this.app.fileManager.processFrontMatter(file, (fm) => {
 					const interval = nextInterval(Number(fm['nomanotes-interval']) || 0, result.score);
 					this.due = addDays(new Date(), interval);
 					fm[DUE] = this.due;
@@ -309,19 +276,17 @@ export class StudyView extends ItemView {
 					fm['nomanotes-recalls'] = (Number(fm['nomanotes-recalls']) || 0) + 1;
 					fm['nomanotes-coverage'] = result.score;
 				});
-			}
-			const { path, number } = await this.saveAttempt(file, recall, result, scope);
-			this.attempts.push({ number, scope, recall, grades, result, path });
+			const { path, number } = await this.saveAttempt(file, recall, result);
+			this.attempts.push({ number, recall, grades, result, path });
 			this.plugin.data.recalls[file.path] = { session: this.session, due: this.due, attempts: this.attempts };
 			await this.plugin.save();
 			this.selected = this.attempts.length - 1;
 			this.segment = -1;
-			this.missedRound = null;
 			this.assisted = false;
 		});
 	}
 
-	private async saveAttempt(file: TFile, recall: string, result: Assessment, scope: Attempt['scope']) {
+	private async saveAttempt(file: TFile, recall: string, result: Assessment) {
 		const { vault, metadataCache } = this.app;
 		if (!this.session) {
 			const base = normalizePath(`${this.plugin.dir('Recalls')}/${safeName(file.basename)}`);
@@ -337,7 +302,6 @@ export class StudyView extends ItemView {
 			source: metadataCache.fileToLinktext(file, path),
 			session: this.session.split('/').pop()!,
 			number,
-			scope,
 			recall,
 			result,
 			threshold: this.plugin.data.settings.threshold,
@@ -354,7 +318,6 @@ export class StudyView extends ItemView {
 		el.empty();
 		const threshold = this.plugin.data.settings.threshold;
 		const r = a.result;
-		const passed = r.score >= threshold;
 		const card = el.createDiv({ cls: 'nomanotes-card' });
 		const head = card.createDiv({ cls: 'nomanotes-row' });
 		head.createEl('h4', { text: 'Attempt results' });
@@ -368,30 +331,10 @@ export class StudyView extends ItemView {
 		iconButton(nav, 'chevron-left', 'Previous attempt', () => this.selected > 0 && go(this.selected - 1));
 		nav.createSpan({ cls: 'nomanotes-muted', text: `${this.selected + 1} / ${this.attempts.length}` });
 		iconButton(nav, 'chevron-right', 'Next attempt', () => this.selected < this.attempts.length - 1 && go(this.selected + 1));
-		const score = card.createDiv({ cls: 'nomanotes-row' });
-		score.createDiv({ cls: `nomanotes-pill ${passed ? 'is-accurate' : 'is-needs-check'}`, text: `Weighted idea coverage: ${r.score}%` });
-		score.createSpan({ cls: 'nomanotes-muted', text: `${a.scope === 'missed' ? 'Missed-ideas round · ' : ''}Attempt ${a.number} · ${r.recalled}/${r.total} ideas` });
-		const reached = this.attempts.find((x) => x.scope === 'full' && x.result.score >= threshold);
-		const banner = card.createDiv({ cls: `nomanotes-nested nomanotes-banner ${passed ? 'is-accurate' : 'is-needs-check'}` });
-		setIcon(banner.createSpan(), passed ? 'trophy' : 'target');
-		banner.createSpan({ text: passed ? `Target reached · ${threshold}%` : reached ? `Target reached on attempt ${reached.number} · this one is ${threshold - r.score}% below` : `${threshold - r.score}% below the ${threshold}% target` });
-		const actions = card.createDiv({ cls: 'nomanotes-row' });
-		button(actions, 'Next attempt (closed-book)', () => {
-			this.draft = '';
-			this.segment = -1;
-			this.missedRound = null;
-			this.render();
-		}, true);
-		const missed = a.grades.filter((g) => g.verdict !== 'covered');
-		if (missed.length) button(actions, `Re-recall missed ideas (${missed.length})`, () => {
-			this.missedRound = missed;
-			this.draft = '';
-			this.segment = -1;
-			this.render();
-		});
-		button(actions, 'Analysis', () => this.analysis());
-		button(actions, 'Open attempt', () => this.app.workspace.openLinkText(a.path, '', 'tab'));
-		if (this.due) card.createDiv({ cls: 'nomanotes-muted', text: `Next recall ${this.due}` });
+		const score = card.createDiv({ cls: 'nomanotes-score' });
+		score.createDiv({ cls: 'nomanotes-score-value', text: `${r.score}%` });
+		score.createDiv({ cls: 'nomanotes-muted', text: `Weighted idea coverage · ${r.recalled}/${r.total} ideas` });
+		this.chart(card, threshold);
 
 		const hl = el.createDiv({ cls: 'nomanotes-card' });
 		const legend = hl.createDiv({ cls: 'nomanotes-row nomanotes-legend' });
@@ -415,13 +358,13 @@ export class StudyView extends ItemView {
 		if (unplaced && this.draft.trim()) hl.createDiv({ cls: 'nomanotes-muted', text: `${unplaced} highlighted ${unplaced === 1 ? 'phrase no longer matches' : 'phrases no longer match'} your draft.` });
 		const grid = hl.createDiv({ cls: 'nomanotes-concepts' });
 		this.concepts(grid, true, a.grades.filter((g) => g.verdict === 'covered'));
-		this.concepts(grid, false, missed);
+		this.concepts(grid, false, a.grades.filter((g) => g.verdict !== 'covered'));
 		if (r.guidance) {
 			const guide = hl.createDiv({ cls: 'nomanotes-nested' });
 			guide.createDiv({ cls: 'nomanotes-statement', text: 'Guidance' });
 			guide.createDiv({ text: r.guidance });
 		}
-		this.trajectory(el, threshold);
+		this.trajectory(el, a, threshold);
 		el.scrollTop = top;
 	}
 
@@ -443,35 +386,52 @@ export class StudyView extends ItemView {
 		}
 	}
 
-	private trajectory(parent: HTMLElement, threshold: number) {
-		const full = this.attempts.filter((a) => a.scope === 'full');
-		if (!full.length) return;
-		const scores = full.map((a) => a.result.score);
+	private trajectory(parent: HTMLElement, a: Attempt, threshold: number) {
+		const scores = this.attempts.map((x) => x.result.score);
 		const last = scores[scores.length - 1]!;
+		const passed = a.result.score >= threshold;
 		const card = parent.createDiv({ cls: 'nomanotes-card' });
 		card.createEl('h4', { text: 'Progress trajectory' });
 		const stats = card.createDiv({ cls: 'nomanotes-stats' });
 		for (const [label, value] of [
 			['Current accuracy', `${last}%`],
 			['Improvement', `${last - scores[0]! >= 0 ? '+' : ''}${last - scores[0]!}%`],
-			['Attempts', String(full.length)],
+			['Attempts', String(scores.length)],
 			['Target status', last >= threshold ? 'Reached' : `${threshold - last}% to go`],
 		]) {
 			const stat = stats.createDiv({ cls: 'nomanotes-nested' });
 			stat.createDiv({ cls: 'nomanotes-muted', text: label });
 			stat.createDiv({ cls: 'nomanotes-statement', text: value });
 		}
+		const reached = this.attempts.find((x) => x.result.score >= threshold);
+		const banner = card.createDiv({ cls: `nomanotes-nested nomanotes-banner ${passed ? 'is-accurate' : 'is-needs-check'}` });
+		setIcon(banner.createSpan(), passed ? 'trophy' : 'target');
+		banner.createSpan({ text: passed ? `Target reached · ${threshold}%` : reached ? `Target reached on attempt ${reached.number} · this one is ${threshold - a.result.score}% below` : `${threshold - a.result.score}% below the ${threshold}% target` });
+		const actions = card.createDiv({ cls: 'nomanotes-row nomanotes-actions' });
+		button(actions, 'Next attempt (closed-book)', () => {
+			this.draft = '';
+			this.segment = -1;
+			this.render();
+		}, true);
+		button(actions, 'Analysis', () => this.analysis());
+		button(actions, 'Open attempt', () => this.app.workspace.openLinkText(a.path, '', 'tab'));
+		if (this.due) card.createDiv({ cls: 'nomanotes-muted', text: `Next recall ${this.due}` });
+	}
+
+	private chart(card: HTMLElement, threshold: number) {
+		const scores = this.attempts.map((x) => x.result.score);
 		const w = 300, h = 120, pad = 12;
-		const x = (i: number) => pad + (full.length > 1 ? (i * (w - 2 * pad)) / (full.length - 1) : (w - 2 * pad) / 2);
+		const x = (i: number) => pad + (scores.length > 1 ? (i * (w - 2 * pad)) / (scores.length - 1) : (w - 2 * pad) / 2);
 		const y = (v: number) => h - pad - (v / 100) * (h - 2 * pad);
 		const svg = card.createSvg('svg', { cls: 'nomanotes-chart', attr: { viewBox: `0 0 ${w} ${h}` } });
 		svg.createSvg('line', { cls: 'nomanotes-chart-target', attr: { x1: pad, x2: w - pad, y1: y(threshold), y2: y(threshold) } });
 		svg.createSvg('polyline', { cls: 'nomanotes-chart-line', attr: { points: scores.map((v, i) => `${x(i)},${y(v)}`).join(' ') } });
-		full.forEach((a, i) => {
-			const dot = svg.createSvg('circle', { cls: ['nomanotes-chart-dot', a === this.attempt ? 'is-selected' : ''], attr: { cx: x(i), cy: y(a.result.score), r: 5 } });
+		this.attempts.forEach((a, i) => {
+			const dot = svg.createSvg('circle', { cls: 'nomanotes-chart-dot', attr: { cx: x(i), cy: y(a.result.score), r: 5 } });
+			dot.toggleClass('is-selected', a === this.attempt);
 			dot.createSvg('title').textContent = `Attempt ${a.number}: ${a.result.score}%`;
 			dot.addEventListener('click', () => {
-				this.selected = this.attempts.indexOf(a);
+				this.selected = i;
 				this.segment = -1;
 				this.paint();
 				this.renderResults();
@@ -480,13 +440,12 @@ export class StudyView extends ItemView {
 	}
 
 	private async analysis() {
-		const full = this.attempts.filter((a) => a.scope === 'full');
-		if (!full.length) return void new Notice('Nomanotes: finish a full attempt first');
+		const full = this.attempts;
 		await this.run('Writing your analysis…', async () => {
 			const { file, text } = await this.note();
 			const { settings } = this.plugin.data;
 			const log = full.map((a) => `Attempt ${a.number} (${a.result.score}%):\n${a.recall}\nMissed or wrong: ${a.grades.filter((g) => g.verdict !== 'covered').map((g) => g.unit.statement).join(' | ') || 'none'}`).join('\n\n');
-			const raw = await completeJson(http, settings, SYSTEM, analysisPrompt(this.scoped(text), log, settings.threshold));
+			const raw = await completeJson(http, settings, SYSTEM, analysisPrompt(text, log, settings.threshold));
 			const path = `${this.session}/analysis.md`;
 			const md = analysisMarkdown(raw, this.app.metadataCache.fileToLinktext(file, path), full.map((a) => a.result.score), settings.threshold);
 			await this.plugin.write(path, md);
