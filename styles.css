@@ -502,6 +502,16 @@ mark.nomanotes-needs-check,
 	color: inherit;
 }
 
+mark.nomanotes-missed {
+	background: rgba(239, 68, 68, 0.22);
+	color: inherit;
+}
+
+mark.nomanotes-info {
+	background: rgba(59, 130, 246, 0.2);
+	color: inherit;
+}
+
 mark.nomanotes-accurate.is-selected {
 	background: rgba(34, 197, 94, 0.55);
 }
@@ -618,6 +628,8 @@ mark.nomanotes-needs-check.is-selected {
 
 .nomanotes-modal {
 	border-radius: var(--nomanotes-outer);
+	width: min(880px, 92vw);
+	max-width: 92vw;
 }
 
 .nomanotes-modal .modal-content {

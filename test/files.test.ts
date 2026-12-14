@@ -42,9 +42,10 @@ describe('files', () => {
 		expect(locate(recall, result.segments).map((r) => r.start)).toEqual([0, 18]);
 		expect(highlighted(recall, result.segments)).toBe('<mark class="nomanotes-accurate">Cells make ATP</mark>.\n- <mark class="nomanotes-needs-check">membranes: one</mark>');
 		const md = attemptMarkdown({ source: 'Bio', session: '2026-01-05-session-1', number: 2, recall, result, threshold: 80, created: 'now' });
+		expect(md).toContain('---\n\n## Recall Note\n\n');
 		expect(md).toContain('note: "[[Bio]]"\nsession: "2026-01-05-session-1"\nattempt: 2');
-		expect(md).toContain('### Accurate Concepts (1)\n\n- **Cells make ATP** Right.');
-		expect(md).toContain('### Missing / Needs Check (1)\n\n- **Mitochondria have two membranes** Misconception. There are two.');
+		expect(md).toContain('### <mark class="nomanotes-accurate">Accurate Concepts (1)</mark>\n\n- **Cells make ATP** Right.');
+		expect(md).toContain('### <mark class="nomanotes-needs-check">Missing / Needs Check (1)</mark>\n\n- **Mitochondria have two membranes** Misconception. There are two.');
 	});
 
 	it('splits sections outside code fences', () => {
@@ -68,7 +69,7 @@ describe('files', () => {
 		expect(questionsMarkdown({ source: 'Bio', difficulty: 'foundational', questions, answers, results: null })).not.toContain('correct:');
 		const md = questionsMarkdown({ source: 'Bio', difficulty: 'foundational', questions, answers, results: new Map([['q1', { mark: 'missed', feedback: '' }], ['q2', { mark: 'partial', feedback: 'Good' }]]) });
 		expect(md).toContain('note: "[[Bio]]"\ndifficulty: "foundational"\nquestions: 2\ncorrect: 0');
-		expect(md).toContain('## 1. C1\n\nPick\n\n- [x] A\n- [ ] B **(correct)**\n\n**Missed**');
-		expect(md).toContain('**Your answer:** Mine\n\n**Partial** · Good\n\n**Sample answer:** S');
+		expect(md).toContain('## 1. C1\n\nPick\n\n- [x] A <mark class="nomanotes-missed">Incorrect</mark>\n- [ ] B <mark class="nomanotes-accurate">Correct</mark>\n\n<mark class="nomanotes-missed">Missed</mark>');
+		expect(md).toContain('**Your answer:** Mine\n\n<mark class="nomanotes-needs-check">Partial</mark> Good\n\n<mark class="nomanotes-info">Sample answer</mark> S');
 	});
 });

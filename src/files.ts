@@ -50,6 +50,10 @@ export function highlighted(recall: string, segments: Assessment['segments']): s
 	return out + recall.slice(at);
 }
 
+function tag(kind: 'accurate' | 'needs-check' | 'missed' | 'info', text: string): string {
+	return `<mark class="nomanotes-${kind}">${text}</mark>`;
+}
+
 export interface SavedAttempt {
 	source: string;
 	session: string;
@@ -73,20 +77,22 @@ export function attemptMarkdown(a: SavedAttempt): string {
 		total: r.total,
 		created: a.created,
 	}) + `
+## Recall Note
+
 ${highlighted(a.recall, r.segments)}
 
 ## Results
 
 **Weighted idea coverage: ${r.score}%** · ${r.recalled}/${r.total} ideas recalled · target ${a.threshold}%
 
-### Accurate Concepts (${r.accurate.length})
+### ${tag('accurate', `Accurate Concepts (${r.accurate.length})`)}
 
 ${list(r.accurate)}
 
-### Missing / Needs Check (${r.gaps.length})
+### ${tag('needs-check', `Missing / Needs Check (${r.gaps.length})`)}
 
 ${list(r.gaps)}
-` + (r.guidance ? `\n### Guidance\n\n${r.guidance}\n` : '');
+` + (r.guidance ? `\n### ${tag('info', 'Guidance')}\n\n${r.guidance}\n` : '');
 }
 
 export function analysisMarkdown(raw: any, source: string, scores: number[], threshold: number): string {
@@ -95,21 +101,21 @@ export function analysisMarkdown(raw: any, source: string, scores: number[], thr
 	const gain = final - (scores[0] ?? 0);
 	const stuck = items(raw?.stuckPointsAnalysis).map((s) =>
 		`### ${s?.concept ?? ''}\n\n` + (Number(s?.attemptCountStuck) ? `Omitted in ${Math.min(Number(s.attemptCountStuck), scores.length)} of ${scores.length} attempts\n\n` : '') +
-		`**Why it was tricky:** ${s?.whyDifficult ?? ''}\n\n**Memory anchor:** ${s?.remedyTip ?? ''}\n`).join('\n');
+		`${tag('needs-check', 'Why it was tricky')} ${s?.whyDifficult ?? ''}\n\n${tag('accurate', 'Memory anchor')} ${s?.remedyTip ?? ''}\n`).join('\n');
 	const plan = items(raw?.spacedRepetitionPlan).map((p) => `- **${p?.timing ?? ''}** ${p?.action ?? ''}`).join('\n');
 	return yaml({ note: `[[${source}]]`, attempts: scores.length, score: final, target: threshold, retention: Number(raw?.retentionScore) || 0 }) + `
 | Final recall | Learning gain | Total attempts | Consolidation |
 | --- | --- | --- | --- |
 | ${final}% (target ${threshold}%) | ${gain >= 0 ? '+' : ''}${gain}% from ${scores[0] ?? 0}% | ${scores.length} | ${Number(raw?.retentionScore) || 0}% |
 
-## Lesson summary
+## ${tag('info', 'Lesson summary')}
 
 ${String(raw?.coreLessonSummary ?? '').trim()}
-` + (stuck ? `\n## Parts you got stuck on most\n\n${stuck}` : '') + `
-## Progression
+` + (stuck ? `\n## ${tag('needs-check', 'Parts you got stuck on most')}\n\n${stuck}` : '') + `
+## ${tag('info', 'Progression')}
 
 ${String(raw?.progressTrajectoryAnalysis ?? '').trim()}
-` + (plan ? `\n## Spaced review plan\n\n${plan}\n` : '');
+` + (plan ? `\n## ${tag('accurate', 'Spaced review plan')}\n\n${plan}\n` : '');
 }
 
 export interface QuestionSet {
@@ -128,8 +134,8 @@ export function questionsMarkdown(s: QuestionSet): string {
 			const result = s.results?.get(q.id);
 			const body = q.type === 'open'
 				? (answer ? `**Your answer:** ${answer}\n` : '')
-				: q.options.map((o, j) => `- [${Array.isArray(answer) && answer.includes(j) ? 'x' : ' '}] ${o}${result && q.correct.includes(j) ? ' **(correct)**' : ''}`).join('\n') + '\n';
-			const verdict = result ? `\n**${{ got_it: 'Correct', partial: 'Partial', missed: 'Missed' }[result.mark]}**${result.feedback ? ` · ${result.feedback}` : ''}\n\n**Sample answer:** ${q.sampleAnswer}\n` : '';
+				: q.options.map((o, j) => `- [${Array.isArray(answer) && answer.includes(j) ? 'x' : ' '}] ${o}${!result ? '' : q.correct.includes(j) ? ` ${tag('accurate', 'Correct')}` : Array.isArray(answer) && answer.includes(j) ? ` ${tag('missed', 'Incorrect')}` : ''}`).join('\n') + '\n';
+			const verdict = result ? `\n${{ got_it: tag('accurate', 'Correct'), partial: tag('needs-check', 'Partial'), missed: tag('missed', 'Missed') }[result.mark]}${result.feedback ? ` ${result.feedback}` : ''}\n\n${tag('info', 'Sample answer')} ${q.sampleAnswer}\n` : '';
 			return `\n## ${i + 1}. ${q.concept}\n\n${q.prompt}\n\n${body}${verdict}`;
 		}).join('');
 }
