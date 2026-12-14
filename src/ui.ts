@@ -2,12 +2,12 @@ import { setIcon } from 'obsidian';
 import type { Mark, Verdict } from './study';
 
 export const LABELS: Record<Verdict | Mark, { icon: string; label: string }> = {
-	covered: { icon: 'check-circle', label: 'Covered' },
-	partial: { icon: 'circle-dashed', label: 'Partial' },
-	missing: { icon: 'x-circle', label: 'Missing' },
-	misconception: { icon: 'alert-triangle', label: 'Misconception' },
-	got_it: { icon: 'check-circle', label: 'Correct' },
-	missed: { icon: 'x-circle', label: 'Missed' },
+	covered: { icon: 'tabler-circle-check', label: 'Covered' },
+	partial: { icon: 'tabler-circle-dashed', label: 'Partial' },
+	missing: { icon: 'tabler-circle-x', label: 'Missing' },
+	misconception: { icon: 'tabler-alert-triangle', label: 'Misconception' },
+	got_it: { icon: 'tabler-circle-check', label: 'Correct' },
+	missed: { icon: 'tabler-circle-x', label: 'Missed' },
 };
 
 export function button(parent: HTMLElement, text: string, onClick: () => unknown, primary = false): HTMLButtonElement {

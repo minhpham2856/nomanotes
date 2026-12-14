@@ -1,15 +1,15 @@
 import { Menu, setIcon, type App, type WorkspaceLeaf } from 'obsidian';
 
 const TOOLS = [
-	['undo', 'undo-2', 'Undo'], ['redo', 'redo-2', 'Redo'], '|',
-	['heading', 'heading', 'Heading'], '|',
-	['toggle-bold', 'bold', 'Bold'], ['toggle-italics', 'italic', 'Italic'], ['toggle-strikethrough', 'strikethrough', 'Strikethrough'],
-	['toggle-highlight', 'highlighter', 'Highlight'], ['toggle-code', 'code', 'Inline code'], ['toggle-inline-math', 'sigma', 'Math'],
-	['clear-formatting', 'remove-formatting', 'Clear formatting'], '|',
-	['insert-link', 'link', 'Link'], ['toggle-bullet-list', 'list', 'Bulleted list'], ['toggle-numbered-list', 'list-ordered', 'Numbered list'],
-	['toggle-checklist-status', 'list-checks', 'Checklist'], ['unindent-list', 'indent-decrease', 'Decrease indent'], ['indent-list', 'indent-increase', 'Increase indent'], '|',
-	['toggle-blockquote', 'quote', 'Quote'], ['insert-callout', 'message-square-quote', 'Callout'], ['insert-codeblock', 'square-code', 'Code block'],
-	['insert-table', 'table', 'Table'], ['insert-horizontal-rule', 'minus', 'Divider'],
+	['undo', 'tabler-arrow-back-up', 'Undo'], ['redo', 'tabler-arrow-forward-up', 'Redo'], '|',
+	['heading', 'tabler-heading', 'Heading'], '|',
+	['toggle-bold', 'tabler-bold', 'Bold'], ['toggle-italics', 'tabler-italic', 'Italic'], ['toggle-strikethrough', 'tabler-strikethrough', 'Strikethrough'],
+	['toggle-highlight', 'tabler-highlight', 'Highlight'], ['toggle-code', 'tabler-code', 'Inline code'], ['toggle-inline-math', 'tabler-sum', 'Math'],
+	['clear-formatting', 'tabler-clear-formatting', 'Clear formatting'], '|',
+	['insert-link', 'tabler-link', 'Link'], ['toggle-bullet-list', 'tabler-list', 'Bulleted list'], ['toggle-numbered-list', 'tabler-list-numbers', 'Numbered list'],
+	['toggle-checklist-status', 'tabler-list-check', 'Checklist'], ['unindent-list', 'tabler-indent-decrease', 'Decrease indent'], ['indent-list', 'tabler-indent-increase', 'Increase indent'], '|',
+	['toggle-blockquote', 'tabler-blockquote', 'Quote'], ['insert-callout', 'tabler-info-square-rounded', 'Callout'], ['insert-codeblock', 'tabler-source-code', 'Code block'],
+	['insert-table', 'tabler-table', 'Table'], ['insert-horizontal-rule', 'tabler-separator-horizontal', 'Divider'],
 ] as const;
 
 const HEADINGS = ['Normal text', 'Heading 1', 'Heading 2', 'Heading 3', 'Heading 4', 'Heading 5', 'Heading 6'];

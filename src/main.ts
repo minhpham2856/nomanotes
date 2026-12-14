@@ -1,7 +1,7 @@
 import { EditorView } from '@codemirror/view';
 import { addIcon, FuzzySuggestModal, normalizePath, Plugin, setIcon, TFile } from 'obsidian';
 import logo from '../assets/logo.svg';
-import { IconModal } from './icons';
+import { addTablerIcons, IconModal } from './icons';
 import { DEFAULT_SETTINGS, NomanotesSettingTab, type Settings } from './settings';
 import { StudyView, STUDY_VIEW, type Mode } from './studyView';
 import { addDays, DUE, type Attempt, type IdeaUnit, type Question } from './study';
@@ -25,10 +25,11 @@ export default class NomanotesPlugin extends Plugin {
 			ideas: stored.ideas ?? {},
 			questions: stored.questions ?? {},
 			recalls: stored.recalls ?? {},
-			icons: stored.icons ?? {},
+			icons: Object.fromEntries(Object.entries((stored.icons ?? {}) as Record<string, string>).map(([path, id]) => [path, id.replace(/^lucide-/, 'tabler-')])),
 		};
 
 		addIcon('nomanotes', logo);
+		addTablerIcons();
 		this.registerView(STUDY_VIEW, (leaf) => new StudyView(leaf, this));
 		this.addSettingTab(new NomanotesSettingTab(this.app, this));
 
@@ -60,15 +61,15 @@ export default class NomanotesPlugin extends Plugin {
 		});
 
 		this.registerEvent(this.app.workspace.on('file-menu', (menu, file) => {
-			menu.addItem((item) => item.setTitle('Set icon').setIcon('smile').onClick(() => new IconModal(this, file.path).open()));
-			if (this.data.icons[file.path]) menu.addItem((item) => item.setTitle('Remove icon').setIcon('circle-off').onClick(async () => {
+			menu.addItem((item) => item.setTitle('Set icon').setIcon('tabler-mood-smile').onClick(() => new IconModal(this, file.path).open()));
+			if (this.data.icons[file.path]) menu.addItem((item) => item.setTitle('Remove icon').setIcon('tabler-circle-off').onClick(async () => {
 				delete this.data.icons[file.path];
 				await this.save();
 				this.paintIcons();
 			}));
 			if (!(file instanceof TFile) || file.extension !== 'md') return;
-			menu.addItem((item) => item.setTitle('Recall with Nomanotes').setIcon('brain').onClick(() => this.study(file, 'recall')));
-			menu.addItem((item) => item.setTitle('Practice questions').setIcon('list-checks').onClick(() => this.study(file, 'questions')));
+			menu.addItem((item) => item.setTitle('Recall with Nomanotes').setIcon('tabler-brain').onClick(() => this.study(file, 'recall')));
+			menu.addItem((item) => item.setTitle('Practice questions').setIcon('tabler-list-check').onClick(() => this.study(file, 'questions')));
 		}));
 
 		this.registerEvent(this.app.vault.on('rename', async (file, oldPath) => {

@@ -143,20 +143,20 @@ export class StudyView extends ItemView {
 	private renderEditor(card: HTMLElement) {
 		const { settings } = this.plugin.data;
 		const tools = card.createDiv({ cls: 'nomanotes-row nomanotes-tools' });
-		iconButton(tools, 'undo-2', 'Undo', () => this.edit('undo'));
-		iconButton(tools, 'redo-2', 'Redo', () => this.edit('redo'));
-		iconButton(tools, 'trash-2', 'Clear draft', () => {
+		iconButton(tools, 'tabler-arrow-back-up', 'Undo', () => this.edit('undo'));
+		iconButton(tools, 'tabler-arrow-forward-up', 'Redo', () => this.edit('redo'));
+		iconButton(tools, 'tabler-trash', 'Clear draft', () => {
 			this.draft = '';
 			this.render();
 		});
 		const last = this.attempts[this.attempts.length - 1];
-		if (last) iconButton(tools, 'history', 'Restore previous draft', () => {
+		if (last) iconButton(tools, 'tabler-history', 'Restore previous draft', () => {
 			this.draft = last.recall;
 			this.assisted = true;
 			this.render();
 		});
-		iconButton(tools, 'eye', 'Review notes', () => this.glance());
-		const cue = iconButton(tools, 'list-tree', 'Outline cues', () => {
+		iconButton(tools, 'tabler-eye', 'Review notes', () => this.glance());
+		const cue = iconButton(tools, 'tabler-list-tree', 'Outline cues', () => {
 			this.cues = !this.cues;
 			this.render();
 		});
@@ -328,9 +328,9 @@ export class StudyView extends ItemView {
 			this.paint();
 			this.renderResults();
 		};
-		iconButton(nav, 'chevron-left', 'Previous attempt', () => this.selected > 0 && go(this.selected - 1));
+		iconButton(nav, 'tabler-chevron-left', 'Previous attempt', () => this.selected > 0 && go(this.selected - 1));
 		nav.createSpan({ cls: 'nomanotes-muted', text: `${this.selected + 1} / ${this.attempts.length}` });
-		iconButton(nav, 'chevron-right', 'Next attempt', () => this.selected < this.attempts.length - 1 && go(this.selected + 1));
+		iconButton(nav, 'tabler-chevron-right', 'Next attempt', () => this.selected < this.attempts.length - 1 && go(this.selected + 1));
 		const score = card.createDiv({ cls: 'nomanotes-score' });
 		score.createDiv({ cls: 'nomanotes-score-value', text: `${r.score}%` });
 		score.createDiv({ cls: 'nomanotes-muted', text: `Weighted idea coverage · ${r.recalled}/${r.total} ideas` });
@@ -346,7 +346,7 @@ export class StudyView extends ItemView {
 			const box = hl.createDiv({ cls: `nomanotes-nested nomanotes-selected ${seg.accurate ? 'is-accurate' : 'is-needs-check'}` });
 			const row = box.createDiv({ cls: 'nomanotes-row' });
 			this.tag(row, seg.accurate, seg.accurate ? 'Accurate' : 'Needs check');
-			iconButton(row, 'x', 'Dismiss', () => {
+			iconButton(row, 'tabler-x', 'Dismiss', () => {
 				this.segment = -1;
 				this.paint();
 				this.renderResults();
@@ -370,7 +370,7 @@ export class StudyView extends ItemView {
 
 	private tag(parent: HTMLElement, accurate: boolean, text: string) {
 		const el = parent.createSpan({ cls: `nomanotes-badge ${accurate ? 'is-accurate' : 'is-needs-check'}` });
-		setIcon(el.createSpan(), accurate ? 'check-circle' : 'alert-circle');
+		setIcon(el.createSpan(), accurate ? 'tabler-circle-check' : 'tabler-alert-circle');
 		el.createSpan({ text });
 	}
 
@@ -405,7 +405,7 @@ export class StudyView extends ItemView {
 		}
 		const reached = this.attempts.find((x) => x.result.score >= threshold);
 		const banner = card.createDiv({ cls: `nomanotes-nested nomanotes-banner ${passed ? 'is-accurate' : 'is-needs-check'}` });
-		setIcon(banner.createSpan(), passed ? 'trophy' : 'target');
+		setIcon(banner.createSpan(), passed ? 'tabler-trophy' : 'tabler-target');
 		banner.createSpan({ text: passed ? `Target reached · ${threshold}%` : reached ? `Target reached on attempt ${reached.number} · this one is ${threshold - a.result.score}% below` : `${threshold - a.result.score}% below the ${threshold}% target` });
 		const actions = card.createDiv({ cls: 'nomanotes-row nomanotes-actions' });
 		button(actions, 'Next attempt (closed-book)', () => {

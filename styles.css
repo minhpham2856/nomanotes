@@ -694,3 +694,15 @@ mark.nomanotes-needs-check.is-selected {
 	height: 120px;
 	opacity: 0.5;
 }
+
+.nomanotes-filled {
+	display: none;
+}
+
+.theme-dark .nomanotes-filled {
+	display: inline;
+}
+
+.theme-dark .nomanotes-filled ~ .nomanotes-outline {
+	display: none;
+}
