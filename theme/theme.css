@@ -369,14 +369,29 @@ textarea {
 	background: color-mix(in oklch, var(--canvas-color) 24%, var(--background-primary));
 }
 
-.theme-light .canvas-wrapper {
-	--canvas-background: var(--background-secondary);
-	--canvas-dot-pattern: color-mix(in oklch, var(--text-normal) 16%, transparent);
-}
-
 .theme-light .canvas-node-container {
 	background: var(--background-primary);
-	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+.canvas-node:not(.canvas-node-group) .canvas-node-container {
+	border: 1px solid color-mix(in oklch, var(--text-normal) 24%, transparent);
+}
+
+.canvas-node.is-themed:not(.canvas-node-group) .canvas-node-container {
+	border-color: color-mix(in oklch, var(--canvas-color) 60%, var(--text-normal) 10%);
+}
+
+.workspace-split.mod-root,
+.workspace-split.mod-root .workspace-tabs,
+.workspace-split.mod-root .workspace-tab-container,
+.workspace-split.mod-root .workspace-leaf {
+	background: var(--background-secondary);
+}
+
+.workspace-split.mod-root .workspace-leaf-content {
+	background: var(--background-primary);
+	border-radius: var(--nomanotes-radius) var(--nomanotes-radius) 0 0;
+	overflow: hidden;
 }
 
 .theme-light .canvas-node.is-themed .canvas-node-container {
