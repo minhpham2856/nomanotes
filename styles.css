@@ -684,6 +684,10 @@ mark.nomanotes-needs-check.is-selected {
 	border-radius: 999px;
 }
 
+.menu.nomanotes-toolbar-menu {
+	background: var(--background-secondary);
+}
+
 .nomanotes-toolbar-sep {
 	width: 1px;
 	height: 18px;

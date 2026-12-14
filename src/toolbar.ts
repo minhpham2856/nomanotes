@@ -34,11 +34,12 @@ export function mountToolbars(app: App) {
 			const el = bar.createEl('button', { cls: 'clickable-icon', attr: { 'aria-label': label } });
 			setIcon(el, icon);
 			el.addEventListener('mousedown', (e) => e.preventDefault());
-			el.addEventListener('click', (e) => {
+			el.addEventListener('click', () => {
 				if (id !== 'heading') return run(app, leaf, id);
 				const menu = new Menu();
 				HEADINGS.forEach((title, i) => menu.addItem((item) => item.setTitle(title).onClick(() => run(app, leaf, `set-heading-${i}`))));
-				menu.showAtMouseEvent(e);
+				(menu as any).dom.addClass('nomanotes-toolbar-menu');
+				menu.showAtPosition({ x: el.getBoundingClientRect().left, y: bar.getBoundingClientRect().bottom + 4 });
 			});
 		}
 	}
