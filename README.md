@@ -17,11 +17,9 @@ Optional theme: unzip `nomanotes-theme.zip` into `<vault>/.obsidian/themes/` and
 
 Settings → Nomanotes:
 
-| Provider | Base URL |
-| --- | --- |
-| OpenAI-compatible (OpenAI, OpenRouter, Groq, Ollama, LM Studio) | `https://api.openai.com/v1`, `https://openrouter.ai/api/v1`, `http://localhost:11434/v1` |
-| Anthropic | `https://api.anthropic.com` |
-| Google Gemini | `https://generativelanguage.googleapis.com` |
+Pick a provider under Settings → Nomanotes and paste your key; the base URL and a default model fill in:
+
+OpenRouter, OpenAI, Anthropic, Google Gemini, Groq, Mistral, DeepSeek, xAI, Together AI, Ollama, LM Studio, or Custom for any other OpenAI-compatible endpoint.
 
 The key is stored in the plugin's `data.json` inside your vault and sent only to the base URL you set.
 

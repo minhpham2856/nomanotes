@@ -109,3 +109,20 @@ RULES
 5. Write feedback of one or two sentences, in the learner's language, judging their wording: what they got right and what they missed. Do not paste the sampleAnswer.
 Return only JSON {"grades":[{"questionId","grade","feedback"}]}.`;
 }
+
+export function analysisPrompt(note: string, attempts: string, threshold: number): string {
+	return `Analyze a learner's completed active recall session in their language.
+SOURCE NOTE:
+${wrap(note)}
+
+ATTEMPTS:
+${wrap(attempts)}
+
+Target mastery threshold: ${threshold}%.
+Return only JSON with:
+- coreLessonSummary: a clear two to three paragraph summary of the lesson's key definitions, processes and significance.
+- stuckPointsAnalysis: [{"concept","whyDifficult","remedyTip","attemptCountStuck"}] for concepts the learner repeatedly omitted or got wrong, with a concrete memory anchor as remedyTip.
+- progressTrajectoryAnalysis: a short narrative of how their retrieval accuracy developed across attempts.
+- retentionScore: an integer 0-100 estimating consolidation.
+- spacedRepetitionPlan: three [{"timing","action"}] review steps with specific recall prompts.`;
+}

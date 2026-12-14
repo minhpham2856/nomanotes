@@ -22,10 +22,19 @@ export interface HttpRequest {
 
 export type Http = (request: HttpRequest) => Promise<{ status: number; text: string }>;
 
-export const DEFAULTS: Record<ProviderKind, { baseUrl: string; model: string }> = {
-	openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4.1-mini' },
-	anthropic: { baseUrl: 'https://api.anthropic.com', model: 'claude-sonnet-4-5' },
-	gemini: { baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash' },
+export const PRESETS: Record<string, { label: string; provider: ProviderKind; baseUrl: string; model: string }> = {
+	openrouter: { label: 'OpenRouter', provider: 'openai', baseUrl: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4.1-mini' },
+	openai: { label: 'OpenAI', provider: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4.1-mini' },
+	anthropic: { label: 'Anthropic', provider: 'anthropic', baseUrl: 'https://api.anthropic.com', model: 'claude-sonnet-4-5' },
+	gemini: { label: 'Google Gemini', provider: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash' },
+	groq: { label: 'Groq', provider: 'openai', baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
+	mistral: { label: 'Mistral', provider: 'openai', baseUrl: 'https://api.mistral.ai/v1', model: 'mistral-small-latest' },
+	deepseek: { label: 'DeepSeek', provider: 'openai', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+	xai: { label: 'xAI', provider: 'openai', baseUrl: 'https://api.x.ai/v1', model: 'grok-3-mini' },
+	together: { label: 'Together AI', provider: 'openai', baseUrl: 'https://api.together.xyz/v1', model: 'meta-llama/Llama-3.3-70B-Instruct-Turbo' },
+	ollama: { label: 'Ollama', provider: 'openai', baseUrl: 'http://localhost:11434/v1', model: 'llama3.1' },
+	lmstudio: { label: 'LM Studio', provider: 'openai', baseUrl: 'http://localhost:1234/v1', model: 'local-model' },
+	custom: { label: 'Custom (OpenAI-compatible)', provider: 'openai', baseUrl: '', model: '' },
 };
 
 export function buildRequest(p: Provider, system: string, messages: Message[], json: boolean): HttpRequest {

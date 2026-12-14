@@ -68,15 +68,22 @@ export function readUnits(raw: any): IdeaUnit[] {
 	return units;
 }
 
-export function readGrades(raw: any, units: IdeaUnit[]): Grade[] {
+export function findQuote(source: string, value: unknown): string {
+	const quote = text(value, 400);
+	if (!quote || source.includes(quote)) return quote;
+	const pattern = quote.split(/\s+/).map((word) => word.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&')).join('\\s+');
+	return source.match(new RegExp(pattern, 'u'))?.[0] ?? '';
+}
+
+export function readGrades(raw: any, units: IdeaUnit[], recall: string): Grade[] {
 	const byId = new Map(list(raw?.grades).map((g: any) => [String(g?.unitId), g]));
 	return units
 		.map((unit) => {
 			const g = byId.get(unit.id) as any;
 			const verdict = VERDICTS.find((v) => v === g?.verdict) ?? 'missing';
-			return { unit, verdict, quote: verdict === 'missing' ? '' : text(g?.recallQuote, 400), reason: text(g?.reason, 400) };
+			return { unit, verdict, quote: verdict === 'missing' ? '' : findQuote(recall, g?.recallQuote), reason: text(g?.reason, 400) };
 		})
-		.sort((a, b) => VERDICTS.indexOf(a.verdict) - VERDICTS.indexOf(b.verdict));
+		.sort((a, b) => IMPORTANCE.indexOf(a.unit.importance) - IMPORTANCE.indexOf(b.unit.importance) || VERDICTS.indexOf(a.verdict) - VERDICTS.indexOf(b.verdict));
 }
 
 export function readQuestions(raw: any): Question[] {
@@ -109,10 +116,98 @@ export function markChoice(question: Question, picked: number[]): Mark {
 	return question.type === 'multiple_choice' && hits > 0 && hits === picked.length ? 'partial' : 'missed';
 }
 
+const WEIGHT = { core: 3, supporting: 2, detail: 1 };
+
 export function coverage(grades: Grade[]): number {
-	if (!grades.length) return 0;
-	const points = grades.reduce((sum, g) => sum + (g.verdict === 'covered' ? 1 : g.verdict === 'partial' ? 0.5 : 0), 0);
-	return Math.round((points / grades.length) * 100);
+	const possible = grades.reduce((sum, g) => sum + WEIGHT[g.unit.importance], 0);
+	const earned = grades.reduce((sum, g) => sum + WEIGHT[g.unit.importance] * (g.verdict === 'covered' ? 1 : g.verdict === 'partial' ? 0.5 : 0), 0);
+	return possible ? Math.floor((100 * earned) / possible) : 0;
+}
+
+export interface Segment {
+	text: string;
+	accurate: boolean;
+	explanation: string;
+}
+
+export interface Point {
+	concept: string;
+	detail: string;
+}
+
+export interface Assessment {
+	score: number;
+	recalled: number;
+	total: number;
+	segments: Segment[];
+	accurate: Point[];
+	gaps: Point[];
+	guidance: string;
+	glance: number;
+}
+
+const point = (g: Grade): Point => ({
+	concept: g.unit.statement,
+	detail: [
+		g.verdict === 'covered' ? '' : `${g.verdict[0]!.toUpperCase()}${g.verdict.slice(1)}.`,
+		g.reason,
+		g.unit.noteQuote && `Note: “${g.unit.noteQuote}”`,
+		g.quote && `Recall: “${g.quote}”`,
+	].filter(Boolean).join(' '),
+});
+
+export function assess(grades: Grade[], recall: string): Assessment {
+	const covered = grades.filter((g) => g.verdict === 'covered');
+	const gaps = grades.filter((g) => g.verdict !== 'covered');
+	const quotes = new Map<string, Grade>();
+	for (const g of grades) {
+		const prev = g.quote && quotes.get(g.quote);
+		if (g.quote && (!prev || VERDICTS.indexOf(g.verdict) < VERDICTS.indexOf(prev.verdict))) quotes.set(g.quote, g);
+	}
+	return {
+		score: coverage(grades),
+		recalled: covered.length,
+		total: grades.length,
+		segments: [...quotes.values()]
+			.sort((a, b) => recall.indexOf(a.quote) - recall.indexOf(b.quote))
+			.map((g) => ({ text: g.quote, accurate: g.verdict === 'covered', explanation: g.reason })),
+		accurate: covered.map(point),
+		gaps: gaps.map(point),
+		guidance: gaps.length ? [...new Set(gaps.map((g) => g.reason))].slice(0, 2).join(' ') : covered[0]?.reason ?? '',
+		glance: Math.min(75, 15 + gaps.length * 5),
+	};
+}
+
+export function locate(draft: string, segments: Segment[]): { index: number; start: number; end: number }[] {
+	const ranges: { index: number; start: number; end: number }[] = [];
+	let from = 0;
+	segments.forEach((segment, index) => {
+		let start = draft.indexOf(segment.text, from);
+		if (start < 0) start = draft.indexOf(segment.text);
+		if (start < 0 || ranges.some((r) => start < r.end && start + segment.text.length > r.start)) return;
+		ranges.push({ index, start, end: start + segment.text.length });
+		from = start + segment.text.length;
+	});
+	return ranges.sort((a, b) => a.start - b.start);
+}
+
+export interface Section {
+	title: string;
+	level: number;
+	content: string;
+}
+
+export function sections(markdown: string): Section[] {
+	const out: Section[] = [];
+	let fence = '';
+	for (const line of markdown.split(/\r?\n/)) {
+		const marker = line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1];
+		if (marker && (!fence || marker[0] === fence[0])) fence = fence ? '' : marker;
+		const heading = !fence && !marker && line.match(/^ {0,3}(#{1,6})[ \t]+(.+?)[ \t#]*$/);
+		if (heading) out.push({ title: heading[2]!, level: heading[1]!.length, content: line });
+		else if (out.length) out[out.length - 1]!.content += '\n' + line;
+	}
+	return out.filter((s) => s.content.trim() !== s.content.split('\n')[0]!.trim());
 }
 
 export function nextInterval(previous: number, percent: number): number {

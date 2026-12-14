@@ -7,12 +7,12 @@ describe('study', () => {
 		expect(stripFrontmatter('No frontmatter')).toBe('No frontmatter');
 	});
 
-	it('reads units and fills missing grades as missing, worst first', () => {
+	it('reads units and fills missing grades as missing, core first', () => {
 		const units = readUnits({ units: [{ statement: 'A', importance: 'core' }, { statement: '' }, { statement: 'B', importance: 'x' }] });
 		expect(units.map((u) => [u.id, u.importance])).toEqual([['u1', 'core'], ['u2', 'supporting']]);
-		const grades = readGrades({ grades: [{ unitId: 'u1', verdict: 'covered', recallQuote: 'a', reason: 'ok' }] }, units);
-		expect(grades.map((g) => g.verdict)).toEqual(['missing', 'covered']);
-		expect(coverage(grades)).toBe(50);
+		const grades = readGrades({ grades: [{ unitId: 'u1', verdict: 'covered', recallQuote: 'a', reason: 'ok' }] }, units, 'a');
+		expect(grades.map((g) => g.verdict)).toEqual(['covered', 'missing']);
+		expect(coverage(grades)).toBe(60);
 	});
 
 	it('drops malformed questions', () => {

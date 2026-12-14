@@ -249,19 +249,18 @@
 	padding: 8px 12px;
 	max-width: 92%;
 	user-select: text;
-	white-space: pre-wrap;
+	overflow-wrap: anywhere;
 }
 
 .nomanotes-message.is-user {
 	align-self: flex-end;
-	background: var(--text-normal);
-	color: var(--background-primary);
+	background: var(--background-secondary);
 }
 
 .nomanotes-message.is-assistant {
-	align-self: flex-start;
-	background: var(--background-secondary);
-	white-space: normal;
+	align-self: stretch;
+	max-width: 100%;
+	padding: 0 4px;
 }
 
 .nomanotes-message.is-pending {
@@ -283,4 +282,251 @@
 	color: var(--text-muted);
 	font-size: var(--font-ui-small);
 	cursor: pointer;
+}
+
+.nomanotes-picker {
+	flex: 1;
+	min-width: 0;
+}
+
+.nomanotes-page.is-wide {
+	max-width: 1280px;
+	padding: 24px 16px;
+}
+
+.nomanotes-recall-layout {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 16px;
+}
+
+.nomanotes-editor {
+	flex: 1 1 420px;
+	min-width: 0;
+}
+
+.nomanotes-results {
+	flex: 1 1 340px;
+	max-width: 480px;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.nomanotes-tools {
+	gap: 2px;
+}
+
+.nomanotes-tools .mod-primary,
+.nomanotes-words {
+	margin-left: auto;
+}
+
+.nomanotes-words + .mod-primary {
+	margin-left: 8px;
+}
+
+.nomanotes-icon-button.is-active {
+	background: var(--text-normal);
+	color: var(--background-primary);
+}
+
+.nomanotes-view input.nomanotes-target {
+	width: 64px;
+	border-radius: 999px;
+	text-align: center;
+}
+
+.nomanotes-pill {
+	padding: 4px 12px;
+	border-radius: 999px;
+	background: var(--background-primary);
+	font-size: var(--font-ui-small);
+	font-weight: 600;
+}
+
+.nomanotes-cues {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.nomanotes-chip {
+	border-radius: 999px;
+	padding: 4px 12px;
+	box-shadow: none;
+	background: var(--background-primary);
+	font-size: var(--font-ui-small);
+	cursor: pointer;
+}
+
+.nomanotes-chip.is-checked {
+	text-decoration: line-through;
+	color: var(--text-faint);
+}
+
+.nomanotes-editor-wrap {
+	position: relative;
+	border-radius: var(--nomanotes-inner);
+	background: var(--background-primary);
+}
+
+.nomanotes-backdrop,
+.nomanotes-view .nomanotes-editor-wrap textarea {
+	padding: 12px;
+	font-size: var(--font-text-size);
+	line-height: 1.6;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+	letter-spacing: normal;
+}
+
+.nomanotes-backdrop {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	color: transparent;
+	pointer-events: none;
+}
+
+.nomanotes-view .nomanotes-editor-wrap textarea {
+	position: relative;
+	display: block;
+	height: 60vh;
+	min-height: 320px;
+	resize: none;
+	background: transparent;
+	overflow-y: auto;
+}
+
+.nomanotes-backdrop mark {
+	color: transparent;
+	border-radius: 4px;
+}
+
+mark.nomanotes-accurate,
+.nomanotes-badge.is-accurate {
+	background: rgba(34, 197, 94, 0.22);
+	color: inherit;
+}
+
+mark.nomanotes-needs-check,
+.nomanotes-badge.is-needs-check {
+	background: rgba(249, 115, 22, 0.24);
+	color: inherit;
+}
+
+.nomanotes-backdrop mark.is-selected {
+	box-shadow: 0 0 0 2px var(--text-normal);
+}
+
+.nomanotes-pill.is-accurate,
+.nomanotes-nested.is-accurate {
+	box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.5);
+}
+
+.nomanotes-pill.is-needs-check,
+.nomanotes-nested.is-needs-check {
+	box-shadow: inset 0 0 0 1px rgba(249, 115, 22, 0.55);
+}
+
+.nomanotes-banner {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 600;
+}
+
+.nomanotes-banner svg {
+	width: 16px;
+	height: 16px;
+}
+
+.nomanotes-nav {
+	gap: 2px;
+}
+
+.nomanotes-selected {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.nomanotes-selected blockquote {
+	margin: 0;
+	font-style: italic;
+}
+
+.nomanotes-concepts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: 12px;
+}
+
+.nomanotes-concept {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	text-transform: none;
+}
+
+.nomanotes-concept > .nomanotes-badge {
+	text-transform: none;
+}
+
+.nomanotes-point {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.nomanotes-point .nomanotes-statement {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+.nomanotes-stats {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: 8px;
+}
+
+.nomanotes-chart {
+	width: 100%;
+	height: auto;
+}
+
+.nomanotes-chart-target {
+	stroke: var(--text-faint);
+	stroke-dasharray: 4 4;
+}
+
+.nomanotes-chart-line {
+	fill: none;
+	stroke: var(--text-normal);
+	stroke-width: 2;
+}
+
+.nomanotes-chart-dot {
+	fill: var(--background-primary);
+	stroke: var(--text-normal);
+	stroke-width: 2;
+	cursor: pointer;
+}
+
+.nomanotes-chart-dot.is-selected {
+	fill: var(--text-normal);
+}
+
+.nomanotes-modal {
+	border-radius: var(--nomanotes-outer);
+}
+
+.nomanotes-modal .modal-content {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
 }

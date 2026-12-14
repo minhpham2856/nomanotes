@@ -1,29 +1,46 @@
-import { ItemView, MarkdownRenderer, Notice, TFile, type ViewStateResult, type WorkspaceLeaf } from 'obsidian';
+import { ItemView, MarkdownRenderer, Modal, normalizePath, Notice, setIcon, TFile, type ViewStateResult, type WorkspaceLeaf } from 'obsidian';
 import { completeJson } from './ai';
-import { assessPrompt, DIFFICULTIES, gradePrompt, ideasPrompt, questionsPrompt, SYSTEM, type Difficulty } from './prompts';
+import { analysisMarkdown, attemptMarkdown, safeName, today } from './files';
+import { analysisPrompt, assessPrompt, DIFFICULTIES, gradePrompt, ideasPrompt, questionsPrompt, SYSTEM, type Difficulty } from './prompts';
 import { http } from './settings';
 import {
-	addDays, coverage, DUE, hash, markChoice, MAX_NOTE_CHARS, nextInterval, readGrades, readMarks, readQuestions, readUnits,
-	stripFrontmatter, VERDICTS, type Grade, type Question, type Result,
+	addDays, assess, DUE, hash, locate, markChoice, MAX_NOTE_CHARS, nextInterval, readGrades, readMarks, readQuestions, readUnits,
+	sections, stripFrontmatter, type Assessment, type Grade, type Question, type Result,
 } from './study';
-import { badge, button } from './ui';
+import { badge, button, iconButton } from './ui';
 import type NomanotesPlugin from './main';
 
 export const STUDY_VIEW = 'nomanotes-study';
 export type Mode = 'recall' | 'questions';
 
-interface Report {
+interface Attempt {
+	number: number;
+	scope: 'full' | 'missed';
+	recall: string;
 	grades: Grade[];
-	percent: number;
-	due: string;
+	result: Assessment;
+	path: string;
 }
 
 export class StudyView extends ItemView {
-	private path = '';
+	path = '';
 	private mode: Mode = 'recall';
 	private busy = '';
-	private recall = '';
-	private report: Report | null = null;
+	private source = '';
+	private draft = '';
+	private attempts: Attempt[] = [];
+	private selected = -1;
+	private segment = -1;
+	private section = '';
+	private cues = false;
+	private checked = new Set<string>();
+	private assisted = false;
+	private missedRound: Grade[] | null = null;
+	private session = '';
+	private due = '';
+	private resultsEl: HTMLElement | null = null;
+	private backdrop!: HTMLElement;
+	private input!: HTMLTextAreaElement;
 	private answers = new Map<string, number[] | string>();
 	private results: Map<string, Result> | null = null;
 
@@ -48,15 +65,17 @@ export class StudyView extends ItemView {
 	}
 
 	async setState(state: { path?: string; mode?: Mode }, result: ViewStateResult) {
-		if (state.path !== this.path) {
-			this.recall = '';
-			this.report = null;
+		const changed = state.path !== undefined && state.path !== this.path;
+		if (changed) {
+			Object.assign(this, { draft: '', attempts: [], selected: -1, segment: -1, section: '', assisted: false, missedRound: null, session: '', due: '' });
+			this.checked.clear();
 			this.answers.clear();
 			this.results = null;
 		}
 		this.path = state.path ?? this.path;
 		this.mode = state.mode ?? this.mode;
 		await super.setState(state, result);
+		if (changed || !this.source) this.source = this.file ? stripFrontmatter(await this.app.vault.cachedRead(this.file)) : '';
 		this.render();
 	}
 
@@ -92,14 +111,15 @@ export class StudyView extends ItemView {
 	}
 
 	private markdown(parent: HTMLElement, text: string, cls?: string) {
-		void MarkdownRenderer.render(this.app, text, parent.createDiv({ cls: ['nomanotes-markdown', cls ?? ''] }), this.path, this);
+		void MarkdownRenderer.render(this.app, text, parent.createDiv({ cls: ['markdown-rendered', 'nomanotes-markdown', cls ?? ''] }), this.path, this);
 	}
 
 	private render() {
 		const root = this.contentEl;
 		root.empty();
 		const file = this.file;
-		const page = root.createDiv({ cls: 'nomanotes-page' });
+		this.resultsEl = null;
+		const page = root.createDiv({ cls: ['nomanotes-page', this.mode === 'recall' ? 'is-wide' : ''] });
 		const head = page.createDiv({ cls: 'nomanotes-head' });
 		head.createEl('h3', { text: file?.basename ?? 'Pick a note' });
 		const tabs = head.createDiv({ cls: 'nomanotes-tabs' });
@@ -114,70 +134,366 @@ export class StudyView extends ItemView {
 	}
 
 	private renderRecall(page: HTMLElement) {
-		if (this.report) return this.renderReport(page, this.report);
-		const card = page.createDiv({ cls: 'nomanotes-card' });
-		const input = card.createEl('textarea', { cls: 'nomanotes-recall', attr: { placeholder: 'Write everything you remember' } });
-		input.value = this.recall;
-		input.addEventListener('input', () => (this.recall = input.value));
-		const row = card.createDiv({ cls: 'nomanotes-row' });
-		const due = this.app.metadataCache.getFileCache(this.file!)?.frontmatter?.[DUE];
-		row.createSpan({ cls: 'nomanotes-muted', text: due ? `Due ${due}` : '' });
-		button(row, 'Check recall', () => this.checkRecall(), true);
-		window.setTimeout(() => input.focus(), 0);
+		const layout = page.createDiv({ cls: 'nomanotes-recall-layout' });
+		this.renderEditor(layout.createDiv({ cls: 'nomanotes-card nomanotes-editor' }));
+		if (this.attempts.length) {
+			this.resultsEl = layout.createDiv({ cls: 'nomanotes-results' });
+			this.renderResults();
+		}
+	}
+
+	private get attempt(): Attempt | undefined {
+		return this.attempts[this.selected];
+	}
+
+	private scoped(text: string): string {
+		return sections(text).find((s) => s.title === this.section)?.content ?? text;
+	}
+
+	private renderEditor(card: HTMLElement) {
+		const { settings } = this.plugin.data;
+		const top = card.createDiv({ cls: 'nomanotes-row' });
+		const list = sections(this.source);
+		if (list.length > 1) {
+			const select = top.createEl('select', { cls: 'dropdown' });
+			select.createEl('option', { text: 'Full note', value: '' });
+			for (const s of list) select.createEl('option', { text: `${'  '.repeat(s.level - 1)}${s.title}`, value: s.title });
+			select.value = this.section;
+			select.addEventListener('change', () => {
+				this.section = select.value;
+				this.checked.clear();
+				this.render();
+			});
+		}
+		const target = top.createEl('label', { cls: 'nomanotes-toggle' });
+		target.createSpan({ text: 'Target' });
+		const input = target.createEl('input', { type: 'number', cls: 'nomanotes-target', attr: { min: '10', max: '100', step: '5' } });
+		input.value = String(settings.threshold);
+		input.addEventListener('change', async () => {
+			settings.threshold = Math.min(100, Math.max(10, Number(input.value) || 80));
+			await this.plugin.save();
+			this.render();
+		});
+		target.createSpan({ text: '%' });
+		const pill = top.createDiv({ cls: 'nomanotes-pill' });
+		if (this.missedRound) {
+			pill.setText(`Missed-ideas round · ${this.missedRound.length} ${this.missedRound.length === 1 ? 'idea' : 'ideas'} to recall`);
+			button(top, 'Back to full recall', () => {
+				this.missedRound = null;
+				this.render();
+			});
+		} else pill.setText(`Attempt ${this.attempts.filter((a) => a.scope === 'full').length + 1}`);
+
+		const tools = card.createDiv({ cls: 'nomanotes-row nomanotes-tools' });
+		iconButton(tools, 'undo-2', 'Undo', () => this.edit('undo'));
+		iconButton(tools, 'redo-2', 'Redo', () => this.edit('redo'));
+		iconButton(tools, 'trash-2', 'Clear draft', () => {
+			this.draft = '';
+			this.render();
+		});
+		const last = this.attempts[this.attempts.length - 1];
+		if (last) iconButton(tools, 'history', 'Restore previous draft', () => {
+			this.draft = last.recall;
+			this.assisted = true;
+			this.render();
+		});
+		iconButton(tools, 'eye', 'Review notes', () => this.glance());
+		const cue = iconButton(tools, 'list-tree', 'Outline cues', () => {
+			this.cues = !this.cues;
+			this.render();
+		});
+		cue.toggleClass('is-active', this.cues);
+		const words = tools.createSpan({ cls: 'nomanotes-muted nomanotes-words' });
+		button(tools, 'Check recall', () => this.checkRecall(), true).setAttr('aria-label', 'Ctrl+Enter');
+		if (this.assisted) card.createDiv({ cls: 'nomanotes-muted', text: 'Notes opened or draft restored' });
+
+		if (this.cues) {
+			const parent = list.find((s) => s.title === this.section);
+			const cues = sections(this.scoped(this.source)).filter((s) => s !== parent && s.title !== parent?.title && s.title !== this.file?.basename);
+			const box = card.createDiv({ cls: 'nomanotes-cues' });
+			if (!cues.length) box.createSpan({ cls: 'nomanotes-muted', text: 'No headings to use as cues' });
+			for (const c of cues) {
+				const chip = box.createEl('button', { cls: 'nomanotes-chip', text: c.title });
+				chip.toggleClass('is-checked', this.checked.has(c.title));
+				chip.addEventListener('click', () => {
+					if (!this.checked.delete(c.title)) this.checked.add(c.title);
+					chip.toggleClass('is-checked', this.checked.has(c.title));
+				});
+			}
+		}
+
+		const wrap = card.createDiv({ cls: 'nomanotes-editor-wrap' });
+		this.backdrop = wrap.createDiv({ cls: 'nomanotes-backdrop' });
+		const area = wrap.createEl('textarea', { cls: 'nomanotes-recall', attr: { placeholder: 'Write everything you remember' } });
+		this.input = area;
+		area.value = this.draft;
+		const count = () => {
+			const n = this.draft.trim() ? this.draft.trim().split(/\s+/).length : 0;
+			words.setText(`${n} ${n === 1 ? 'word' : 'words'}`);
+		};
+		count();
+		area.addEventListener('input', () => {
+			this.draft = area.value;
+			count();
+			this.paint();
+		});
+		area.addEventListener('scroll', () => (this.backdrop.scrollTop = area.scrollTop));
+		area.addEventListener('keydown', (event) => {
+			if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+				event.preventDefault();
+				void this.checkRecall();
+			}
+		});
+		area.addEventListener('click', () => {
+			const at = area.selectionStart;
+			const hit = this.ranges().find((r) => at >= r.start && at <= r.end);
+			if (!hit || hit.index === this.segment) return;
+			this.segment = hit.index;
+			this.paint();
+			this.renderResults();
+		});
+		this.paint();
+		window.setTimeout(() => area.focus(), 0);
+	}
+
+	private edit(command: 'undo' | 'redo') {
+		this.input.focus();
+		activeDocument.execCommand(command);
+	}
+
+	private ranges() {
+		return this.attempt ? locate(this.draft, this.attempt.result.segments) : [];
+	}
+
+	private paint() {
+		const el = this.backdrop;
+		el.empty();
+		let at = 0;
+		for (const r of this.ranges()) {
+			el.appendText(this.draft.slice(at, r.start));
+			const accurate = this.attempt!.result.segments[r.index]!.accurate;
+			el.createEl('mark', { text: this.draft.slice(r.start, r.end), cls: [accurate ? 'nomanotes-accurate' : 'nomanotes-needs-check', r.index === this.segment ? 'is-selected' : ''] });
+			at = r.end;
+		}
+		el.appendText(this.draft.slice(at) + '\n');
+		el.scrollTop = this.input.scrollTop;
+	}
+
+	private glance() {
+		this.assisted = true;
+		new GlanceModal(this, this.scoped(this.source), this.attempt?.result.glance ?? 30).open();
+		this.render();
 	}
 
 	private async checkRecall() {
-		if (!this.recall.trim()) return void new Notice('Nomanotes: write your recall first');
+		const recall = this.draft;
+		if (!recall.trim()) return void new Notice('Nomanotes: write your recall first');
 		await this.run('Checking your recall…', async () => {
-			const { file, text } = await this.note();
+			const { file, text: full } = await this.note();
+			const text = this.scoped(full);
 			const { settings, ideas } = this.plugin.data;
-			const key = hash(text);
-			let units = ideas[file.path]?.hash === key ? ideas[file.path]!.units : [];
+			const key = this.section ? `${file.path}#${this.section}` : file.path;
+			let units = ideas[key]?.hash === hash(text) ? ideas[key]!.units : [];
 			if (!units.length) {
 				units = readUnits(await completeJson(http, settings, SYSTEM, ideasPrompt(text, file.basename)));
 				if (!units.length) throw new Error('No ideas found in this note.');
-				ideas[file.path] = { hash: key, units };
+				ideas[key] = { hash: hash(text), units };
 				await this.plugin.save();
 			}
-			const grades = readGrades(await completeJson(http, settings, SYSTEM, assessPrompt(units, this.recall)), units);
-			const percent = coverage(grades);
-			let due = '';
-			await this.app.fileManager.processFrontMatter(file, (fm) => {
-				const interval = nextInterval(Number(fm['nomanotes-interval']) || 0, percent);
-				due = addDays(new Date(), interval);
-				fm[DUE] = due;
-				fm['nomanotes-interval'] = interval;
-				fm['nomanotes-recalls'] = (Number(fm['nomanotes-recalls']) || 0) + 1;
-				fm['nomanotes-coverage'] = percent;
-			});
-			this.report = { grades, percent, due };
+			const scope = this.missedRound ? 'missed' : 'full';
+			const target = this.missedRound?.map((g) => g.unit) ?? units;
+			const grades = readGrades(await completeJson(http, settings, SYSTEM, assessPrompt(target, recall)), target, recall);
+			const result = assess(grades, recall);
+			if (scope === 'full' && !this.section) {
+				await this.app.fileManager.processFrontMatter(file, (fm) => {
+					const interval = nextInterval(Number(fm['nomanotes-interval']) || 0, result.score);
+					this.due = addDays(new Date(), interval);
+					fm[DUE] = this.due;
+					fm['nomanotes-interval'] = interval;
+					fm['nomanotes-recalls'] = (Number(fm['nomanotes-recalls']) || 0) + 1;
+					fm['nomanotes-coverage'] = result.score;
+				});
+			}
+			const { path, number } = await this.saveAttempt(file, recall, result, scope);
+			this.attempts.push({ number, scope, recall, grades, result, path });
+			this.selected = this.attempts.length - 1;
+			this.segment = -1;
+			this.missedRound = null;
+			this.assisted = false;
 		});
 	}
 
-	private renderReport(page: HTMLElement, report: Report) {
-		const summary = page.createDiv({ cls: 'nomanotes-card nomanotes-summary' });
-		summary.createDiv({ cls: 'nomanotes-score', text: `${report.percent}%` });
-		const counts = summary.createDiv({ cls: 'nomanotes-counts' });
-		for (const verdict of [...VERDICTS].reverse()) {
-			const n = report.grades.filter((g) => g.verdict === verdict).length;
-			if (n) badge(counts, verdict, `${n} ${verdict}`);
+	private async saveAttempt(file: TFile, recall: string, result: Assessment, scope: Attempt['scope']) {
+		const { vault, metadataCache } = this.app;
+		if (!this.session) {
+			const base = normalizePath(`${this.plugin.data.settings.recallFolder}/${safeName(file.basename)}`);
+			let n = 1;
+			while (vault.getAbstractFileByPath(`${base}/${today()}-session-${n}`)) n++;
+			this.session = `${base}/${today()}-session-${n}`;
 		}
-		summary.createDiv({ cls: 'nomanotes-muted', text: `Next recall ${report.due}` });
-		const list = page.createDiv({ cls: 'nomanotes-card nomanotes-list' });
-		for (const grade of report.grades) {
-			const item = list.createDiv({ cls: 'nomanotes-item' });
-			badge(item, grade.verdict);
-			item.createDiv({ cls: 'nomanotes-statement', text: grade.unit.statement });
-			if (grade.quote) item.createEl('blockquote', { text: grade.quote });
-			if (grade.reason) item.createDiv({ cls: 'nomanotes-muted', text: grade.reason });
-		}
-		const row = page.createDiv({ cls: 'nomanotes-row' });
-		button(row, 'Open note', () => this.app.workspace.getLeaf(false).openFile(this.file!));
-		button(row, 'Recall again', () => {
-			this.report = null;
-			this.recall = '';
+		await this.plugin.folder(this.session);
+		let number = this.attempts.length + 1;
+		while (vault.getAbstractFileByPath(`${this.session}/attempt-${number}.md`)) number++;
+		const path = `${this.session}/attempt-${number}.md`;
+		await vault.create(path, attemptMarkdown({
+			source: metadataCache.fileToLinktext(file, path),
+			session: this.session.split('/').pop()!,
+			number,
+			scope,
+			recall,
+			result,
+			threshold: this.plugin.data.settings.threshold,
+			created: new Date().toISOString(),
+		}));
+		return { path, number };
+	}
+
+	private renderResults() {
+		const el = this.resultsEl;
+		const a = this.attempt;
+		if (!el || !a) return;
+		el.empty();
+		const threshold = this.plugin.data.settings.threshold;
+		const r = a.result;
+		const passed = r.score >= threshold;
+		const card = el.createDiv({ cls: 'nomanotes-card' });
+		const head = card.createDiv({ cls: 'nomanotes-row' });
+		head.createEl('h4', { text: 'Attempt results' });
+		const nav = head.createDiv({ cls: 'nomanotes-row nomanotes-nav' });
+		const go = (i: number) => {
+			this.selected = i;
+			this.segment = -1;
+			this.paint();
+			this.renderResults();
+		};
+		iconButton(nav, 'chevron-left', 'Previous attempt', () => this.selected > 0 && go(this.selected - 1));
+		nav.createSpan({ cls: 'nomanotes-muted', text: `${this.selected + 1} / ${this.attempts.length}` });
+		iconButton(nav, 'chevron-right', 'Next attempt', () => this.selected < this.attempts.length - 1 && go(this.selected + 1));
+		const score = card.createDiv({ cls: 'nomanotes-row' });
+		score.createDiv({ cls: `nomanotes-pill ${passed ? 'is-accurate' : 'is-needs-check'}`, text: `Weighted idea coverage: ${r.score}%` });
+		score.createSpan({ cls: 'nomanotes-muted', text: `${a.scope === 'missed' ? 'Missed-ideas round · ' : ''}Attempt ${a.number} · ${r.recalled}/${r.total} ideas` });
+		const reached = this.attempts.find((x) => x.scope === 'full' && x.result.score >= threshold);
+		const banner = card.createDiv({ cls: `nomanotes-nested nomanotes-banner ${passed ? 'is-accurate' : 'is-needs-check'}` });
+		setIcon(banner.createSpan(), passed ? 'trophy' : 'target');
+		banner.createSpan({ text: passed ? `Target reached · ${threshold}%` : reached ? `Target reached on attempt ${reached.number} · this one is ${threshold - r.score}% below` : `${threshold - r.score}% below the ${threshold}% target` });
+		const actions = card.createDiv({ cls: 'nomanotes-row' });
+		button(actions, 'Next attempt (closed-book)', () => {
+			this.draft = '';
+			this.segment = -1;
+			this.missedRound = null;
 			this.render();
 		}, true);
+		const missed = a.grades.filter((g) => g.verdict !== 'covered');
+		if (missed.length) button(actions, `Re-recall missed ideas (${missed.length})`, () => {
+			this.missedRound = missed;
+			this.draft = '';
+			this.segment = -1;
+			this.render();
+		});
+		button(actions, 'Analysis', () => this.analysis());
+		button(actions, 'Open attempt', () => this.app.workspace.openLinkText(a.path, '', 'tab'));
+		if (this.due) card.createDiv({ cls: 'nomanotes-muted', text: `Next recall ${this.due}` });
+
+		const hl = el.createDiv({ cls: 'nomanotes-card' });
+		const legend = hl.createDiv({ cls: 'nomanotes-row nomanotes-legend' });
+		const accurate = r.segments.filter((s) => s.accurate).length;
+		this.tag(legend, true, `Accurate ${accurate}`);
+		this.tag(legend, false, `Needs checking ${r.segments.length - accurate}`);
+		const seg = r.segments[this.segment];
+		if (seg) {
+			const box = hl.createDiv({ cls: `nomanotes-nested nomanotes-selected ${seg.accurate ? 'is-accurate' : 'is-needs-check'}` });
+			const row = box.createDiv({ cls: 'nomanotes-row' });
+			this.tag(row, seg.accurate, seg.accurate ? 'Accurate' : 'Needs check');
+			iconButton(row, 'x', 'Dismiss', () => {
+				this.segment = -1;
+				this.paint();
+				this.renderResults();
+			});
+			box.createEl('blockquote', { text: `“${seg.text}”` });
+			if (seg.explanation) box.createDiv({ text: seg.explanation });
+		} else hl.createDiv({ cls: 'nomanotes-muted', text: 'Select a highlighted phrase in your recall to see why.' });
+		const unplaced = r.segments.length - this.ranges().length;
+		if (unplaced && this.draft.trim()) hl.createDiv({ cls: 'nomanotes-muted', text: `${unplaced} highlighted ${unplaced === 1 ? 'phrase no longer matches' : 'phrases no longer match'} your draft.` });
+		const grid = hl.createDiv({ cls: 'nomanotes-concepts' });
+		this.concepts(grid, true, a.grades.filter((g) => g.verdict === 'covered'));
+		this.concepts(grid, false, missed);
+		if (r.guidance) {
+			const guide = hl.createDiv({ cls: 'nomanotes-nested' });
+			guide.createDiv({ cls: 'nomanotes-statement', text: 'Guidance' });
+			guide.createDiv({ text: r.guidance });
+		}
+		this.trajectory(el, threshold);
+	}
+
+	private tag(parent: HTMLElement, accurate: boolean, text: string) {
+		const el = parent.createSpan({ cls: `nomanotes-badge ${accurate ? 'is-accurate' : 'is-needs-check'}` });
+		setIcon(el.createSpan(), accurate ? 'check-circle' : 'alert-circle');
+		el.createSpan({ text });
+	}
+
+	private concepts(parent: HTMLElement, accurate: boolean, grades: Grade[]) {
+		const box = parent.createDiv({ cls: `nomanotes-nested nomanotes-concept ${accurate ? 'is-accurate' : 'is-needs-check'}` });
+		this.tag(box, accurate, `${accurate ? 'Accurate Concepts' : 'Missing / Needs Check'} (${grades.length})`);
+		if (!grades.length) box.createDiv({ cls: 'nomanotes-muted', text: accurate ? 'Nothing recalled accurately yet.' : 'Nothing missing.' });
+		for (const g of grades) {
+			const item = box.createDiv({ cls: 'nomanotes-point' });
+			const row = item.createDiv({ cls: 'nomanotes-statement', text: g.unit.statement });
+			if (!accurate) badge(row, g.verdict);
+			if (g.reason) item.createDiv({ cls: 'nomanotes-muted', text: g.reason });
+		}
+	}
+
+	private trajectory(parent: HTMLElement, threshold: number) {
+		const full = this.attempts.filter((a) => a.scope === 'full');
+		if (!full.length) return;
+		const scores = full.map((a) => a.result.score);
+		const last = scores[scores.length - 1]!;
+		const card = parent.createDiv({ cls: 'nomanotes-card' });
+		card.createEl('h4', { text: 'Progress trajectory' });
+		const stats = card.createDiv({ cls: 'nomanotes-stats' });
+		for (const [label, value] of [
+			['Current accuracy', `${last}%`],
+			['Improvement', `${last - scores[0]! >= 0 ? '+' : ''}${last - scores[0]!}%`],
+			['Attempts', String(full.length)],
+			['Target status', last >= threshold ? 'Reached' : `${threshold - last}% to go`],
+		]) {
+			const stat = stats.createDiv({ cls: 'nomanotes-nested' });
+			stat.createDiv({ cls: 'nomanotes-muted', text: label });
+			stat.createDiv({ cls: 'nomanotes-statement', text: value });
+		}
+		const w = 300, h = 120, pad = 12;
+		const x = (i: number) => pad + (full.length > 1 ? (i * (w - 2 * pad)) / (full.length - 1) : (w - 2 * pad) / 2);
+		const y = (v: number) => h - pad - (v / 100) * (h - 2 * pad);
+		const svg = card.createSvg('svg', { cls: 'nomanotes-chart', attr: { viewBox: `0 0 ${w} ${h}` } });
+		svg.createSvg('line', { cls: 'nomanotes-chart-target', attr: { x1: pad, x2: w - pad, y1: y(threshold), y2: y(threshold) } });
+		svg.createSvg('polyline', { cls: 'nomanotes-chart-line', attr: { points: scores.map((v, i) => `${x(i)},${y(v)}`).join(' ') } });
+		full.forEach((a, i) => {
+			const dot = svg.createSvg('circle', { cls: ['nomanotes-chart-dot', a === this.attempt ? 'is-selected' : ''], attr: { cx: x(i), cy: y(a.result.score), r: 5 } });
+			dot.createSvg('title').textContent = `Attempt ${a.number}: ${a.result.score}%`;
+			dot.addEventListener('click', () => {
+				this.selected = this.attempts.indexOf(a);
+				this.segment = -1;
+				this.paint();
+				this.renderResults();
+			});
+		});
+	}
+
+	private async analysis() {
+		const full = this.attempts.filter((a) => a.scope === 'full');
+		if (!full.length) return void new Notice('Nomanotes: finish a full attempt first');
+		await this.run('Writing your analysis…', async () => {
+			const { file, text } = await this.note();
+			const { settings } = this.plugin.data;
+			const log = full.map((a) => `Attempt ${a.number} (${a.result.score}%):\n${a.recall}\nMissed or wrong: ${a.grades.filter((g) => g.verdict !== 'covered').map((g) => g.unit.statement).join(' | ') || 'none'}`).join('\n\n');
+			const raw = await completeJson(http, settings, SYSTEM, analysisPrompt(this.scoped(text), log, settings.threshold));
+			const path = `${this.session}/analysis.md`;
+			const md = analysisMarkdown(raw, this.app.metadataCache.fileToLinktext(file, path), full.map((a) => a.result.score), settings.threshold);
+			const existing = this.app.vault.getAbstractFileByPath(path);
+			if (existing instanceof TFile) await this.app.vault.modify(existing, md);
+			else await this.app.vault.create(path, md);
+			new AnalysisModal(this, md, path).open();
+		});
 	}
 
 	private renderQuestions(page: HTMLElement) {
@@ -287,5 +603,66 @@ export class StudyView extends ItemView {
 			}
 			this.results = results;
 		});
+	}
+}
+
+class GlanceModal extends Modal {
+	private timer = 0;
+	private paused = false;
+
+	constructor(private view: StudyView, private text: string, private seconds: number) {
+		super(view.app);
+	}
+
+	onOpen() {
+		this.modalEl.addClass('nomanotes-view', 'nomanotes-modal');
+		this.titleEl.setText('Quick Glance');
+		const row = this.contentEl.createDiv({ cls: 'nomanotes-row' });
+		const clock = row.createDiv({ cls: 'nomanotes-pill' });
+		const pause = iconButton(row, 'pause', 'Pause', () => {
+			this.paused = !this.paused;
+			setIcon(pause, this.paused ? 'play' : 'pause');
+		});
+		button(row, 'Return to writing', () => this.close(), true);
+		void MarkdownRenderer.render(this.app, this.text, this.contentEl.createDiv({ cls: 'markdown-rendered nomanotes-markdown' }), this.view.path, this.view);
+		const tick = () => {
+			clock.setText(`${this.seconds}s`);
+			if (this.seconds <= 0) this.close();
+		};
+		tick();
+		this.timer = window.setInterval(() => {
+			if (!this.paused) this.seconds--;
+			tick();
+		}, 1000);
+	}
+
+	onClose() {
+		window.clearInterval(this.timer);
+		this.contentEl.empty();
+	}
+}
+
+class AnalysisModal extends Modal {
+	constructor(private view: StudyView, private md: string, private path: string) {
+		super(view.app);
+	}
+
+	onOpen() {
+		this.modalEl.addClass('nomanotes-view', 'nomanotes-modal');
+		this.titleEl.setText('Analysis');
+		const row = this.contentEl.createDiv({ cls: 'nomanotes-row' });
+		button(row, 'Copy summary', async () => {
+			await navigator.clipboard.writeText(this.md.replace(/^---[\s\S]*?---\n/, ''));
+			new Notice('Nomanotes: copied');
+		});
+		button(row, 'Open note', () => {
+			this.close();
+			void this.app.workspace.openLinkText(this.path, '', 'tab');
+		}, true);
+		void MarkdownRenderer.render(this.app, this.md.replace(/^---[\s\S]*?---\n/, ''), this.contentEl.createDiv({ cls: 'markdown-rendered nomanotes-markdown' }), this.path, this.view);
+	}
+
+	onClose() {
+		this.contentEl.empty();
 	}
 }
