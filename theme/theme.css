@@ -421,8 +421,16 @@ textarea {
 
 .canvas-group-label {
 	border-radius: 999px;
-	padding-inline: var(--nomanotes-gap);
+	padding-inline: 0;
 	font-weight: var(--font-semibold);
+	background-color: transparent;
+}
+
+.canvas-node-group.is-themed .canvas-group-label:not([contenteditable=true]),
+.canvas-node-group.is-themed .canvas-group-label:not([contenteditable=true]).mod-foreground-light,
+.canvas-node-group.is-themed .canvas-group-label:not([contenteditable=true]).mod-foreground-dark {
+	background-color: transparent;
+	color: color-mix(in oklch, var(--canvas-color) 70%, var(--background-primary));
 }
 
 .canvas-node.is-focused .canvas-node-container,
