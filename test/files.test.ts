@@ -69,6 +69,6 @@ describe('files', () => {
 		const md = questionsMarkdown({ source: 'Bio', difficulty: 'foundational', questions, answers, results: new Map([['q1', { mark: 'missed', feedback: '' }], ['q2', { mark: 'partial', feedback: 'Good' }]]) });
 		expect(md).toContain('note: "[[Bio]]"\ndifficulty: "foundational"\nquestions: 2\ncorrect: 0');
 		expect(md).toContain('## 1. C1\n\nPick\n\n- [x] A\n- [ ] B **(correct)**\n\n**Missed**');
-		expect(md).toContain('**Your answer:** Mine\n\n**Correct** · Good\n\n**Sample answer:** S');
+		expect(md).toContain('**Your answer:** Mine\n\n**Partial** · Good\n\n**Sample answer:** S');
 	});
 });
