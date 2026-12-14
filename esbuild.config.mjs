@@ -14,6 +14,7 @@ const context = await esbuild.context({
 	sourcemap: watch ? 'inline' : false,
 	minify: !watch,
 	treeShaking: true,
+	loader: { '.svg': 'text', '.png': 'dataurl' },
 	outfile: 'main.js',
 });
 

@@ -1,5 +1,6 @@
 import { EditorView } from '@codemirror/view';
-import { FuzzySuggestModal, normalizePath, Plugin, setIcon, TFile } from 'obsidian';
+import { addIcon, FuzzySuggestModal, normalizePath, Plugin, setIcon, TFile } from 'obsidian';
+import logo from '../assets/logo.svg';
 import { IconModal } from './icons';
 import { DEFAULT_SETTINGS, NomanotesSettingTab, type Settings } from './settings';
 import { StudyView, STUDY_VIEW, type Mode } from './studyView';
@@ -27,10 +28,11 @@ export default class NomanotesPlugin extends Plugin {
 			icons: stored.icons ?? {},
 		};
 
+		addIcon('nomanotes', logo);
 		this.registerView(STUDY_VIEW, (leaf) => new StudyView(leaf, this));
 		this.addSettingTab(new NomanotesSettingTab(this.app, this));
 
-		this.addRibbonIcon('brain', 'Nomanotes recall', () => this.studyActive('recall'));
+		this.addRibbonIcon('nomanotes', 'Nomanotes recall', () => this.studyActive('recall'));
 
 		this.addCommand({ id: 'recall', name: 'Recall current note', checkCallback: (check) => this.withActive(check, 'recall') });
 		this.addCommand({ id: 'questions', name: 'Practice questions for current note', checkCallback: (check) => this.withActive(check, 'questions') });

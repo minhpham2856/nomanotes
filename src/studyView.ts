@@ -7,7 +7,7 @@ import {
 	addDays, assess, DUE, hash, locate, markChoice, MAX_NOTE_CHARS, nextInterval, readGrades, readMarks, readQuestions, readUnits,
 	sections, stripFrontmatter, type Assessment, type Attempt, type Grade, type Question, type Result,
 } from './study';
-import { badge, button, iconButton } from './ui';
+import { badge, button, empty, iconButton } from './ui';
 import type NomanotesPlugin from './main';
 
 export const STUDY_VIEW = 'nomanotes-study';
@@ -48,7 +48,7 @@ export class StudyView extends ItemView {
 	}
 
 	getIcon() {
-		return 'brain';
+		return 'nomanotes';
 	}
 
 	getState() {
@@ -120,7 +120,7 @@ export class StudyView extends ItemView {
 		for (const [mode, label] of [['recall', 'Recall'], ['questions', 'Questions']] as const) {
 			button(tabs, label, () => this.setState({ mode }, { history: false }), this.mode === mode);
 		}
-		if (!file) return;
+		if (!file) return empty(page, 'Open a note, then start a recall or practice questions.');
 		if (this.busy) page.createDiv({ cls: 'nomanotes-card nomanotes-busy', text: this.busy });
 		else if (this.mode === 'recall') this.renderRecall(page);
 		else this.renderQuestions(page);
@@ -133,7 +133,7 @@ export class StudyView extends ItemView {
 		if (this.attempts.length) {
 			this.resultsEl = layout.createDiv({ cls: 'nomanotes-results' });
 			this.renderResults();
-		}
+		} else empty(layout.createDiv({ cls: 'nomanotes-results' }), 'Write what you remember, then check it to see your results here.');
 	}
 
 	private get attempt(): Attempt | undefined {
@@ -513,6 +513,7 @@ export class StudyView extends ItemView {
 			settings.difficulty = level.value as Difficulty;
 			await this.generate();
 		}, true);
+		empty(page, 'Pick how many questions and how hard, then generate a set.');
 	}
 
 	private async generate() {

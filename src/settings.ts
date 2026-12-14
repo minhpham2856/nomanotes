@@ -1,6 +1,7 @@
 import { App, Notice, PluginSettingTab, Setting, normalizePath, requestUrl } from 'obsidian';
 import { complete, PRESETS, type Http, type Provider } from './ai';
 import type { Difficulty } from './prompts';
+import wordmark from '../assets/wordmark.png';
 import type NomanotesPlugin from './main';
 
 export interface Settings extends Provider {
@@ -40,6 +41,7 @@ export class NomanotesSettingTab extends PluginSettingTab {
 		const save = () => this.plugin.save();
 		containerEl.empty();
 		containerEl.addClass('nomanotes-settings');
+		containerEl.createDiv({ cls: 'nomanotes-wordmark' }).setCssProps({ '--nomanotes-wordmark': `url("${wordmark}")` });
 
 		new Setting(containerEl).setName('Provider').addDropdown((d) => d
 			.addOptions(Object.fromEntries(Object.entries(PRESETS).map(([id, p]) => [id, p.label])))

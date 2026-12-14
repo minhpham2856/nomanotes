@@ -661,3 +661,30 @@ mark.nomanotes-needs-check.is-selected {
 	align-items: center;
 	gap: 8px;
 }
+
+.nomanotes-wordmark {
+	height: 28px;
+	aspect-ratio: 1255 / 158;
+	max-width: 100%;
+	margin-bottom: 16px;
+	background-color: var(--text-normal);
+	mask: var(--nomanotes-wordmark) left center / contain no-repeat;
+}
+
+.nomanotes-empty {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 16px;
+	padding: 24px;
+	text-align: center;
+	color: var(--text-faint);
+}
+
+.nomanotes-empty .svg-icon {
+	width: 120px;
+	height: 120px;
+	opacity: 0.5;
+}

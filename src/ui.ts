@@ -29,3 +29,9 @@ export function badge(parent: HTMLElement, kind: Verdict | Mark, text?: string):
 	el.createSpan({ text: text ?? LABELS[kind].label });
 	return el;
 }
+
+export function empty(parent: HTMLElement, text: string) {
+	const el = parent.createDiv({ cls: 'nomanotes-empty' });
+	setIcon(el.createDiv(), 'nomanotes');
+	el.createDiv({ text });
+}
