@@ -433,6 +433,16 @@ textarea {
 	color: color-mix(in oklch, var(--canvas-color) 70%, var(--background-primary));
 }
 
+.canvas-group-label[contenteditable=true] {
+	background-color: transparent;
+	box-shadow: none;
+	outline: none;
+}
+
+.canvas-node-group.is-themed .canvas-group-label[contenteditable=true] {
+	color: color-mix(in oklch, var(--canvas-color) 70%, var(--background-primary));
+}
+
 .canvas-node.is-focused .canvas-node-container,
 .canvas-node.is-selected .canvas-node-container,
 .canvas-node.is-focused.is-themed .canvas-node-container,
