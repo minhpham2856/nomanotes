@@ -390,8 +390,12 @@ textarea {
 
 .workspace-split.mod-root .workspace-leaf-content {
 	background: var(--background-primary);
-	border-radius: var(--nomanotes-radius) var(--nomanotes-radius) 0 0;
+	border-top-left-radius: var(--nomanotes-radius);
 	overflow: hidden;
+}
+
+.workspace-split.mod-root .workspace-tabs:has(.workspace-tab-header-container-inner > .workspace-tab-header:first-child.is-active) .workspace-leaf-content {
+	border-top-left-radius: 0;
 }
 
 .theme-light .canvas-node.is-themed .canvas-node-container {
