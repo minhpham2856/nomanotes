@@ -369,6 +369,20 @@ textarea {
 	background: color-mix(in oklch, var(--canvas-color) 24%, var(--background-primary));
 }
 
+.theme-light .canvas-wrapper {
+	--canvas-background: var(--background-secondary);
+	--canvas-dot-pattern: color-mix(in oklch, var(--text-normal) 16%, transparent);
+}
+
+.theme-light .canvas-node-container {
+	background: var(--background-primary);
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+}
+
+.theme-light .canvas-node.is-themed .canvas-node-container {
+	background: color-mix(in oklch, var(--canvas-color) 16%, var(--background-primary));
+}
+
 .canvas-node.is-themed .canvas-node-content {
 	background: transparent;
 }
