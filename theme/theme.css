@@ -280,11 +280,6 @@ textarea {
 	border-radius: var(--textarea-radius);
 }
 
-.menu,
-.suggestion-container {
-	padding: 6px;
-}
-
 .suggestion-container {
 	border-radius: var(--menu-radius);
 }
@@ -361,6 +356,26 @@ textarea {
 .canvas-node-content .markdown-source-view,
 .canvas-node-content .cm-scroller {
 	background: transparent;
+}
+
+body:has(> .mod-inside-iframe) {
+	background: transparent;
+}
+
+.canvas-node-content.markdown-embed > .markdown-embed-content > .markdown-preview-view,
+.markdown-source-view.mod-inside-iframe > .cm-editor > .cm-scroller {
+	padding: 0 var(--nomanotes-gap);
+}
+
+.canvas-node-content.markdown-embed > .markdown-embed-content > .markdown-preview-view::before,
+.canvas-node-content.markdown-embed > .markdown-embed-content > .markdown-preview-view::after,
+.markdown-source-view.mod-inside-iframe > .cm-editor > .cm-scroller::before,
+.markdown-source-view.mod-inside-iframe > .cm-editor > .cm-scroller::after {
+	max-height: var(--nomanotes-gap);
+}
+
+.mod-inside-iframe .cm-content > .cm-line:first-child {
+	padding-top: 0;
 }
 
 .canvas-card-menu,
