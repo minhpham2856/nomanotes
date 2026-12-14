@@ -24,11 +24,6 @@
 }
 
 .nomanotes-view .nomanotes-markdown,
-.nomanotes-message,
-.nomanotes-view textarea {
-	font-size: var(--font-text-size);
-}
-
 .nomanotes-settings .setting-item {
 	align-items: center;
 }
@@ -217,62 +212,12 @@
 	color: var(--text-muted);
 }
 
-.nomanotes-chat {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-}
-
-.nomanotes-messages {
-	flex: 1;
-	overflow-y: auto;
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-}
-
-.nomanotes-message {
-	border-radius: var(--nomanotes-inner);
-	padding: 8px 12px;
-	max-width: 92%;
-	user-select: text;
-	overflow-wrap: anywhere;
-}
-
-.nomanotes-message.is-user {
-	align-self: flex-end;
-	background: var(--background-secondary);
-}
-
-.nomanotes-message.is-assistant {
-	align-self: stretch;
-	max-width: 100%;
-	padding: 0 4px;
-}
-
-.nomanotes-message.is-pending {
-	color: var(--text-muted);
-}
-
-.nomanotes-message > :first-child {
-	margin-top: 0;
-}
-
-.nomanotes-message > :last-child {
-	margin-bottom: 0;
-}
-
 .nomanotes-toggle {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
 	color: var(--text-muted);
 	cursor: pointer;
-}
-
-.nomanotes-picker {
-	flex: 1;
-	min-width: 0;
 }
 
 .nomanotes-recall-layout {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analysisMarkdown, attemptMarkdown, chatMarkdown, highlighted, parseChat, questionsMarkdown, safeName, slug, today } from '../src/files';
+import { analysisMarkdown, attemptMarkdown, highlighted, questionsMarkdown, safeName, today } from '../src/files';
 import { assess, coverage, locate, readGrades, readUnits, sections } from '../src/study';
 
 const units = readUnits({ units: [
@@ -13,25 +13,9 @@ const grades = readGrades({ grades: [
 ] }, units, recall);
 
 describe('files', () => {
-	it('names and slugs', () => {
-		expect(slug('What is ATP? Café notes!')).toBe('what-is-atp-cafe-notes');
-		expect(slug('???')).toBe('chat');
+	it('names files', () => {
 		expect(safeName('a/b:c#d')).toBe('abcd');
 		expect(today(new Date(2026, 0, 5))).toBe('2026-01-05');
-	});
-
-	it('round-trips chat threads', () => {
-		const md = chatMarkdown({ id: 'x', title: 'Say "hi": now', created: 'c', note: 'Bio', model: 'm', messages: [
-			{ role: 'user', content: 'Hi' },
-			{ role: 'assistant', content: '```ts\nconst a = 1;\n```\n\n### Done' },
-		] }, 'u');
-		expect(md).toContain('title: "Say \\"hi\\": now"\n');
-		expect(md).toContain('note: "[[Bio]]"');
-		expect(md).toContain('\n## User\n\nHi\n');
-		expect(parseChat(md)).toEqual([
-			{ role: 'user', content: 'Hi' },
-			{ role: 'assistant', content: '```ts\nconst a = 1;\n```\n\n### Done' },
-		]);
 	});
 
 	it('assesses with weights, quotes and highlights', () => {

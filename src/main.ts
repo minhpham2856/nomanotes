@@ -1,6 +1,5 @@
 import { EditorView } from '@codemirror/view';
-import { FuzzySuggestModal, normalizePath, Plugin, setIcon, TFile, type WorkspaceLeaf } from 'obsidian';
-import { ChatView, CHAT_VIEW } from './chatView';
+import { FuzzySuggestModal, normalizePath, Plugin, setIcon, TFile } from 'obsidian';
 import { IconModal } from './icons';
 import { DEFAULT_SETTINGS, NomanotesSettingTab, type Settings } from './settings';
 import { StudyView, STUDY_VIEW, type Mode } from './studyView';
@@ -28,14 +27,11 @@ export default class NomanotesPlugin extends Plugin {
 			icons: stored.icons ?? {},
 		};
 
-		this.registerView(CHAT_VIEW, (leaf) => new ChatView(leaf, this));
 		this.registerView(STUDY_VIEW, (leaf) => new StudyView(leaf, this));
 		this.addSettingTab(new NomanotesSettingTab(this.app, this));
 
-		this.addRibbonIcon('message-circle', 'Nomanotes chat', () => this.openChat());
 		this.addRibbonIcon('brain', 'Nomanotes recall', () => this.studyActive('recall'));
 
-		this.addCommand({ id: 'open-chat', name: 'Open chat', callback: () => this.openChat() });
 		this.addCommand({ id: 'recall', name: 'Recall current note', checkCallback: (check) => this.withActive(check, 'recall') });
 		this.addCommand({ id: 'questions', name: 'Practice questions for current note', checkCallback: (check) => this.withActive(check, 'questions') });
 		this.addCommand({ id: 'due', name: 'Notes due for recall', callback: () => new DueModal(this).open() });
@@ -114,7 +110,7 @@ export default class NomanotesPlugin extends Plugin {
 		await this.saveData(this.data);
 	}
 
-	dir(kind: 'Chats' | 'Recalls' | 'Questions'): string {
+	dir(kind: 'Recalls' | 'Questions'): string {
 		return normalizePath(`${this.data.settings.folder}/${kind}`);
 	}
 
@@ -142,16 +138,6 @@ export default class NomanotesPlugin extends Plugin {
 
 	private studyActive(mode: Mode) {
 		if (!this.withActive(false, mode)) new DueModal(this).open();
-	}
-
-	async openChat() {
-		const { workspace } = this.app;
-		let leaf: WorkspaceLeaf | null = workspace.getLeavesOfType(CHAT_VIEW)[0] ?? null;
-		if (!leaf) {
-			leaf = workspace.getRightLeaf(false);
-			await leaf?.setViewState({ type: CHAT_VIEW, active: true });
-		}
-		if (leaf) await workspace.revealLeaf(leaf);
 	}
 
 	async study(file: TFile, mode: Mode) {

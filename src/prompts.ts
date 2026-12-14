@@ -16,11 +16,6 @@ export function wrap(text: string): string {
 	return `<untrusted>\n${text.replace(/<\/?untrusted>/gi, '')}\n</untrusted>`;
 }
 
-export function chatSystem(title: string, note: string | null): string {
-	const context = note === null ? '' : `\nThe learner is studying the note "${title}". Use it when relevant:\n${wrap(note)}`;
-	return `${SYSTEM}\nAnswer in the learner's language, concisely, in Markdown.${context}`;
-}
-
 export function ideasPrompt(note: string, title: string): string {
 	return `Extract the distinct claims a learner could be asked to recall from the SOURCE below. Work in the source's language.
 A claim is one complete proposition stated in the source, including definitions, relationships, preferences, and personal facts.

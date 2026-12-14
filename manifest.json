@@ -3,7 +3,7 @@
 	"name": "Nomanotes",
 	"version": "0.2.0",
 	"minAppVersion": "1.5.0",
-	"description": "AI chat, active recall and practice questions for your notes, with your own AI provider.",
+	"description": "Active recall and practice questions for your notes, with your own AI provider.",
 	"author": "Minh Pham",
 	"isDesktopOnly": false
 }

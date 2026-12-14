@@ -1,12 +1,7 @@
-import type { Message } from './ai';
 import { locate, type Assessment, type Question, type Result } from './study';
 
 export function safeName(name: string): string {
 	return name.replace(/[\\/:*?"<>|#^[\]]/g, '').trim() || 'Untitled';
-}
-
-export function slug(text: string): string {
-	return text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48).replace(/-+$/, '') || 'chat';
 }
 
 export function today(date = new Date()): string {
@@ -15,28 +10,6 @@ export function today(date = new Date()): string {
 
 function yaml(fields: Record<string, string | number>): string {
 	return `---\n${Object.entries(fields).map(([k, v]) => `${k}: ${typeof v === 'number' ? v : JSON.stringify(v)}`).join('\n')}\n---\n`;
-}
-
-export interface Thread {
-	id: string;
-	title: string;
-	created: string;
-	note: string;
-	model: string;
-	messages: Message[];
-}
-
-export function chatMarkdown(t: Thread, updated: string): string {
-	const fields: Record<string, string> = { id: t.id, title: t.title, created: t.created, updated };
-	if (t.note) fields.note = `[[${t.note}]]`;
-	fields.model = t.model;
-	return yaml(fields) + t.messages.map((m) => `\n## ${m.role === 'user' ? 'User' : 'Assistant'}\n\n${m.content.trim()}\n`).join('');
-}
-
-export function parseChat(text: string): Message[] {
-	const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
-	return body.split(/^## (User|Assistant)[ \t]*$/m).slice(1).flatMap((part, i, all) =>
-		i % 2 ? [] : [{ role: part === 'User' ? 'user' as const : 'assistant' as const, content: (all[i + 1] ?? '').trim() }]);
 }
 
 export function highlighted(recall: string, segments: Assessment['segments']): string {

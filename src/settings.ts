@@ -66,7 +66,7 @@ export class NomanotesSettingTab extends PluginSettingTab {
 			.setLimits(0, 1, 0.1).setValue(s.temperature).setDynamicTooltip()
 			.onChange(async (value) => { s.temperature = value; await save(); }));
 
-		new Setting(containerEl).setName('Folder').setDesc('Chats, Recalls and Questions are saved inside.')
+		new Setting(containerEl).setName('Folder').setDesc('Recalls and Questions are saved inside.')
 			.addText((t) => t.setPlaceholder('Nomanotes').setValue(s.folder).onChange(async (value) => { s.folder = normalizePath(value.trim() || 'Nomanotes'); await save(); }));
 
 		new Setting(containerEl).setName('Test connection').addButton((b) => b.setButtonText('Test').onClick(async () => {
