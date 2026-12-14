@@ -1,0 +1,74 @@
+body {
+	--font-text-theme: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+	--font-interface-theme: var(--font-text-theme);
+	--font-monospace-theme: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+	--accent-h: 0;
+	--accent-s: 0%;
+	--radius-s: 12px;
+	--radius-m: 12px;
+	--radius-l: 24px;
+	--radius-xl: 24px;
+	--modal-radius: 24px;
+	--button-radius: 999px;
+	--input-radius: 12px;
+	--callout-radius: 12px;
+	--checkbox-radius: 6px;
+	--table-header-background: transparent;
+	--table-header-background-hover: transparent;
+	--table-row-alt-background: transparent;
+	--table-row-background-hover: transparent;
+	--table-header-weight: 700;
+}
+
+.theme-light {
+	--background-primary: #ffffff;
+	--background-primary-alt: #f7f7f7;
+	--background-secondary: #f2f2f2;
+	--background-secondary-alt: #ebebeb;
+	--background-modifier-border: #e0e0e0;
+	--background-modifier-hover: rgba(0, 0, 0, 0.06);
+	--text-normal: #111111;
+	--text-muted: #555555;
+	--text-faint: #8a8a8a;
+	--text-accent: #111111;
+	--text-accent-hover: #000000;
+	--interactive-accent: #111111;
+	--interactive-accent-hover: #000000;
+	--text-on-accent: #ffffff;
+	--text-selection: rgba(0, 0, 0, 0.12);
+	--table-border-color: #111111;
+}
+
+.theme-dark {
+	--background-primary: #0a0a0a;
+	--background-primary-alt: #141414;
+	--background-secondary: #1c1c1c;
+	--background-secondary-alt: #262626;
+	--background-modifier-border: transparent;
+	--background-modifier-hover: rgba(255, 255, 255, 0.08);
+	--text-normal: #ffffff;
+	--text-muted: #b3b3b3;
+	--text-faint: #808080;
+	--text-accent: #ffffff;
+	--text-accent-hover: #ffffff;
+	--interactive-accent: #ffffff;
+	--interactive-accent-hover: #e6e6e6;
+	--text-on-accent: #0a0a0a;
+	--text-selection: rgba(255, 255, 255, 0.18);
+	--table-border-color: #3a3a3a;
+}
+
+button,
+.mod-cta {
+	border-radius: var(--button-radius);
+}
+
+.theme-dark button:not(.clickable-icon) {
+	box-shadow: none;
+	border: none;
+}
+
+.markdown-rendered th,
+.markdown-rendered td {
+	background: transparent;
+}

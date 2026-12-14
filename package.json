@@ -1,0 +1,22 @@
+{
+	"name": "nomanotes",
+	"version": "0.1.0",
+	"description": "Nomanotes for Obsidian",
+	"scripts": {
+		"dev": "node esbuild.config.mjs --watch",
+		"build": "tsc && node esbuild.config.mjs",
+		"test": "vitest run",
+		"lint": "tsc",
+		"package": "npm run build && scripts/package.sh"
+	},
+	"type": "module",
+	"devDependencies": {
+		"@types/node": "^22.20.8",
+		"builtin-modules": "^3.3.0",
+		"esbuild": "^0.25.10",
+		"obsidian": "^1.8.7",
+		"typescript": "^5.8.3",
+		"vitest": "^3.2.4"
+	},
+	"private": true
+}
