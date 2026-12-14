@@ -365,8 +365,31 @@ textarea {
 	background: var(--background-secondary);
 }
 
+.canvas-node.is-themed .canvas-node-container {
+	background: color-mix(in oklch, var(--canvas-color) 24%, var(--background-primary));
+}
+
 .canvas-node.is-themed .canvas-node-content {
-	background: color-mix(in oklch, var(--canvas-color) 8%, transparent);
+	background: transparent;
+}
+
+.canvas-node-group .canvas-node-container,
+.canvas-node-group.is-themed .canvas-node-container {
+	background: transparent;
+}
+
+.canvas-node-group .canvas-node-content {
+	border-radius: var(--nomanotes-radius);
+}
+
+.canvas-node-group.is-themed .canvas-node-content {
+	background: color-mix(in oklch, var(--canvas-color) 14%, transparent);
+}
+
+.canvas-group-label {
+	border-radius: 999px;
+	padding-inline: var(--nomanotes-gap);
+	font-weight: var(--font-semibold);
 }
 
 .canvas-node.is-focused .canvas-node-container,

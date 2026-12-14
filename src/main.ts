@@ -1,14 +1,18 @@
-import { FuzzySuggestModal, normalizePath, Plugin, TFile, type WorkspaceLeaf } from 'obsidian';
+import { EditorView } from '@codemirror/view';
+import { FuzzySuggestModal, normalizePath, Plugin, setIcon, TFile, type WorkspaceLeaf } from 'obsidian';
 import { ChatView, CHAT_VIEW } from './chatView';
+import { IconModal } from './icons';
 import { DEFAULT_SETTINGS, NomanotesSettingTab, type Settings } from './settings';
 import { StudyView, STUDY_VIEW, type Mode } from './studyView';
 import { addDays, DUE, type Attempt, type IdeaUnit, type Question } from './study';
+import { countWords, mountToolbars } from './toolbar';
 
 export interface Data {
 	settings: Settings;
 	ideas: Record<string, { hash: string; units: IdeaUnit[] }>;
 	questions: Record<string, { hash: string; questions: Question[]; path?: string }>;
 	recalls: Record<string, { session: string; due: string; attempts: Attempt[] }>;
+	icons: Record<string, string>;
 }
 
 export default class NomanotesPlugin extends Plugin {
@@ -21,6 +25,7 @@ export default class NomanotesPlugin extends Plugin {
 			ideas: stored.ideas ?? {},
 			questions: stored.questions ?? {},
 			recalls: stored.recalls ?? {},
+			icons: stored.icons ?? {},
 		};
 
 		this.registerView(CHAT_VIEW, (leaf) => new ChatView(leaf, this));
@@ -35,7 +40,34 @@ export default class NomanotesPlugin extends Plugin {
 		this.addCommand({ id: 'questions', name: 'Practice questions for current note', checkCallback: (check) => this.withActive(check, 'questions') });
 		this.addCommand({ id: 'due', name: 'Notes due for recall', callback: () => new DueModal(this).open() });
 
+		const words = this.addStatusBarItem();
+		this.registerEditorExtension(EditorView.updateListener.of((update) => {
+			if (!update.selectionSet && !update.docChanged) return;
+			const n = countWords(update.state.selection.ranges.map((r) => update.state.sliceDoc(r.from, r.to)).join(' '));
+			words.setText(n ? `${n} ${n === 1 ? 'word' : 'words'} selected` : '');
+		}));
+
+		const observer = new MutationObserver(() => this.paintIcons());
+		const layout = () => {
+			mountToolbars(this.app);
+			for (const leaf of this.app.workspace.getLeavesOfType('file-explorer')) observer.observe(leaf.view.containerEl, { childList: true, subtree: true });
+			this.paintIcons();
+		};
+		this.app.workspace.onLayoutReady(layout);
+		this.registerEvent(this.app.workspace.on('layout-change', layout));
+		this.registerEvent(this.app.workspace.on('active-leaf-change', () => words.setText('')));
+		this.register(() => {
+			observer.disconnect();
+			document.querySelectorAll('.nomanotes-toolbar, .nomanotes-file-icon').forEach((el) => el.remove());
+		});
+
 		this.registerEvent(this.app.workspace.on('file-menu', (menu, file) => {
+			menu.addItem((item) => item.setTitle('Set icon').setIcon('smile').onClick(() => new IconModal(this, file.path).open()));
+			if (this.data.icons[file.path]) menu.addItem((item) => item.setTitle('Remove icon').setIcon('circle-off').onClick(async () => {
+				delete this.data.icons[file.path];
+				await this.save();
+				this.paintIcons();
+			}));
 			if (!(file instanceof TFile) || file.extension !== 'md') return;
 			menu.addItem((item) => item.setTitle('Recall with Nomanotes').setIcon('brain').onClick(() => this.study(file, 'recall')));
 			menu.addItem((item) => item.setTitle('Practice questions').setIcon('list-checks').onClick(() => this.study(file, 'questions')));
@@ -47,8 +79,35 @@ export default class NomanotesPlugin extends Plugin {
 				store[file.path] = store[oldPath];
 				delete store[oldPath];
 			}
+			for (const [path, icon] of Object.entries(this.data.icons)) {
+				if (path !== oldPath && !path.startsWith(`${oldPath}/`)) continue;
+				this.data.icons[file.path + path.slice(oldPath.length)] = icon;
+				delete this.data.icons[path];
+			}
 			await this.save();
 		}));
+
+		this.registerEvent(this.app.vault.on('delete', async (file) => {
+			const gone = Object.keys(this.data.icons).filter((path) => path === file.path || path.startsWith(`${file.path}/`));
+			if (!gone.length) return;
+			gone.forEach((path) => delete this.data.icons[path]);
+			await this.save();
+		}));
+	}
+
+	paintIcons() {
+		for (const leaf of this.app.workspace.getLeavesOfType('file-explorer')) {
+			leaf.view.containerEl.querySelectorAll<HTMLElement>('.nav-file-title[data-path], .nav-folder-title[data-path]').forEach((title) => {
+				const icon = this.data.icons[title.dataset.path!];
+				let el = title.querySelector<HTMLElement>(':scope > .nomanotes-file-icon');
+				if (!icon) return el?.remove();
+				if (el?.dataset.icon === icon) return;
+				el ??= title.insertBefore(createDiv({ cls: 'nomanotes-file-icon' }), title.querySelector(':scope > .nav-file-title-content, :scope > .nav-folder-title-content'));
+				el.dataset.icon = icon;
+				el.empty();
+				setIcon(el, icon);
+			});
+		}
 	}
 
 	async save() {

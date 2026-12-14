@@ -503,7 +503,7 @@ export class StudyView extends ItemView {
 		const { settings } = this.plugin.data;
 		const card = page.createDiv({ cls: 'nomanotes-card nomanotes-row' });
 		const count = card.createEl('select', { cls: 'dropdown' });
-		for (const n of [3, 5, 10, 15]) count.createEl('option', { text: `${n} questions`, value: String(n) });
+		for (const n of [3, 5, 10, 15, 20, 30, 45, 60]) count.createEl('option', { text: `${n} questions`, value: String(n) });
 		count.value = String(settings.questionCount);
 		const level = card.createEl('select', { cls: 'dropdown' });
 		for (const d of Object.keys(DIFFICULTIES)) level.createEl('option', { text: d[0]!.toUpperCase() + d.slice(1), value: d });
@@ -519,8 +519,14 @@ export class StudyView extends ItemView {
 		await this.run('Writing questions…', async () => {
 			const { file, text } = await this.note();
 			const { settings, questions } = this.plugin.data;
-			const raw = await completeJson(http, settings, SYSTEM, questionsPrompt(text, file.basename, settings.questionCount, settings.difficulty, []));
-			const list = readQuestions(raw);
+			const list: Question[] = [];
+			while (list.length < settings.questionCount) {
+				const left = settings.questionCount - list.length;
+				const batch = readQuestions(await completeJson(http, settings, SYSTEM, questionsPrompt(text, file.basename, Math.min(15, left), settings.difficulty, list.map((q) => q.prompt))));
+				if (!batch.length) break;
+				list.push(...batch.slice(0, left));
+			}
+			list.forEach((q, i) => (q.id = `q${i + 1}`));
 			if (!list.length) throw new Error('No usable questions came back. Try again.');
 			const base = `${this.plugin.dir('Questions')}/${safeName(file.basename)}/${today()}-set-`;
 			let n = 1;
