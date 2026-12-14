@@ -41,9 +41,9 @@
 }
 
 .nomanotes-page {
-	max-width: 760px;
-	margin: 0 auto;
-	padding: 24px 0;
+	height: 100%;
+	box-sizing: border-box;
+	padding: 24px 16px;
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
@@ -281,13 +281,6 @@
 	min-width: 0;
 }
 
-.nomanotes-page.is-wide {
-	max-width: 1280px;
-	height: 100%;
-	box-sizing: border-box;
-	padding: 24px 16px;
-}
-
 .nomanotes-recall-layout {
 	flex: 1;
 	min-height: 0;
@@ -295,26 +288,83 @@
 	gap: 16px;
 }
 
-.nomanotes-editor {
+.nomanotes-editor,
+.nomanotes-list {
 	flex: 1 1 0;
 	min-width: 0;
 }
 
+.nomanotes-list,
 .nomanotes-results {
-	flex: 0 1 460px;
-	min-width: 0;
 	overflow-y: auto;
 	display: flex;
 	flex-direction: column;
 	gap: 16px;
 }
 
+.nomanotes-results {
+	flex: 0 0 min(640px, 48%);
+}
+
+.nomanotes-results.nomanotes-side {
+	flex-basis: 300px;
+}
+
+.nomanotes-list > *,
 .nomanotes-results > * {
 	flex-shrink: 0;
 }
 
+.nomanotes-bar {
+	height: 6px;
+	border-radius: 999px;
+	background: var(--background-primary);
+	overflow: hidden;
+}
+
+.nomanotes-bar > div {
+	height: 100%;
+	border-radius: inherit;
+	background: var(--text-normal);
+	transition: width 0.3s;
+}
+
+.nomanotes-dots {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, 40px);
+	gap: 8px;
+}
+
+.nomanotes-view .nomanotes-dots button {
+	width: 40px;
+	height: 40px;
+	padding: 0;
+	border-radius: 999px;
+	box-shadow: none;
+	background: var(--background-primary);
+	color: var(--text-muted);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.nomanotes-view .nomanotes-dots button.is-answered {
+	background: var(--text-normal);
+	color: var(--background-primary);
+}
+
+.nomanotes-view .nomanotes-dots button.is-got_it {
+	background: rgba(34, 197, 94, 0.22);
+	color: var(--text-normal);
+}
+
+.nomanotes-view .nomanotes-dots button.is-partial,
+.nomanotes-view .nomanotes-dots button.is-missed {
+	background: rgba(249, 115, 22, 0.24);
+	color: var(--text-normal);
+}
+
 @container (max-width: 860px) {
-	.nomanotes-page.is-wide {
+	.nomanotes-page {
 		height: auto;
 	}
 
@@ -322,6 +372,7 @@
 		flex-direction: column;
 	}
 
+	.nomanotes-list,
 	.nomanotes-results {
 		flex: none;
 		overflow: visible;

@@ -30,6 +30,8 @@ export class StudyView extends ItemView {
 	private session = '';
 	private due = '';
 	private resultsEl: HTMLElement | null = null;
+	private navEl: HTMLElement | null = null;
+	private cards: HTMLElement[] = [];
 	private backdrop!: HTMLElement;
 	private input!: HTMLTextAreaElement;
 	private answers = new Map<string, number[] | string>();
@@ -112,7 +114,8 @@ export class StudyView extends ItemView {
 		root.empty();
 		const file = this.file;
 		this.resultsEl = null;
-		const page = root.createDiv({ cls: ['nomanotes-page', this.mode === 'recall' ? 'is-wide' : ''] });
+		this.navEl = null;
+		const page = root.createDiv({ cls: 'nomanotes-page' });
 		const head = page.createDiv({ cls: 'nomanotes-head' });
 		head.createEl('h3', { text: file?.basename ?? 'Pick a note' });
 		const tabs = head.createDiv({ cls: 'nomanotes-tabs' });
@@ -494,23 +497,47 @@ export class StudyView extends ItemView {
 	private renderQuestions(page: HTMLElement) {
 		const set = this.plugin.data.questions[this.path];
 		if (!set?.questions.length) return this.renderSetup(page);
-		set.questions.forEach((q, index) => this.renderQuestion(page, q, index));
-		const row = page.createDiv({ cls: 'nomanotes-row' });
+		const layout = page.createDiv({ cls: 'nomanotes-recall-layout' });
+		const list = layout.createDiv({ cls: 'nomanotes-list' });
+		this.cards = set.questions.map((q, index) => this.renderQuestion(list, q, index));
+		this.navEl = layout.createDiv({ cls: 'nomanotes-results nomanotes-side' });
+		this.renderNav();
+	}
+
+	private renderNav() {
+		const el = this.navEl;
+		const qs = this.plugin.data.questions[this.path]?.questions;
+		if (!el || !qs) return;
+		el.empty();
+		const done = (q: Question) => {
+			const a = this.answers.get(q.id);
+			return Array.isArray(a) ? a.length > 0 : !!a?.trim();
+		};
+		const count = this.results ? [...this.results.values()].filter((r) => r.mark === 'got_it').length : qs.filter(done).length;
+		const card = el.createDiv({ cls: 'nomanotes-card' });
+		const head = card.createDiv({ cls: 'nomanotes-row' });
+		head.createEl('h4', { text: 'Progress' });
+		head.createSpan({ cls: 'nomanotes-muted', text: `${count} of ${qs.length} ${this.results ? 'correct' : 'answered'}` });
+		card.createDiv({ cls: 'nomanotes-bar' }).createDiv().setCssStyles({ width: `${Math.round((count / qs.length) * 100)}%` });
+		const grid = card.createDiv({ cls: 'nomanotes-dots' });
+		qs.forEach((q, i) => {
+			const mark = this.results?.get(q.id)?.mark;
+			grid.createEl('button', { text: String(i + 1), cls: mark ? `is-${mark}` : done(q) ? 'is-answered' : '' })
+				.addEventListener('click', () => this.cards[i]?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+		});
+		const row = card.createDiv({ cls: 'nomanotes-row' });
 		button(row, 'New set', () => {
 			delete this.plugin.data.questions[this.path];
 			this.answers.clear();
 			this.results = null;
 			this.render();
 		});
-		if (this.results) {
-			const got = [...this.results.values()].filter((r) => r.mark === 'got_it').length;
-			row.createSpan({ cls: 'nomanotes-muted', text: `${got}/${set.questions.length} correct` });
-			button(row, 'Try again', () => {
-				this.answers.clear();
-				this.results = null;
-				this.render();
-			}, true);
-		} else button(row, 'Check answers', () => this.checkAnswers(set.questions), true);
+		if (this.results) button(row, 'Try again', () => {
+			this.answers.clear();
+			this.results = null;
+			this.render();
+		}, true);
+		else button(row, 'Check answers', () => this.checkAnswers(qs), true);
 	}
 
 	private renderSetup(page: HTMLElement) {
@@ -547,7 +574,7 @@ export class StudyView extends ItemView {
 		});
 	}
 
-	private renderQuestion(page: HTMLElement, q: Question, index: number) {
+	private renderQuestion(page: HTMLElement, q: Question, index: number): HTMLElement {
 		const card = page.createDiv({ cls: 'nomanotes-card nomanotes-question' });
 		const meta = card.createDiv({ cls: 'nomanotes-row' });
 		meta.createSpan({ cls: 'nomanotes-muted', text: `${index + 1}. ${q.concept}` });
@@ -558,7 +585,10 @@ export class StudyView extends ItemView {
 			const input = card.createEl('textarea', { attr: { placeholder: 'Your answer', rows: '3' } });
 			input.value = String(this.answers.get(q.id) ?? '');
 			input.disabled = !!this.results;
-			input.addEventListener('input', () => this.answers.set(q.id, input.value));
+			input.addEventListener('input', () => {
+				this.answers.set(q.id, input.value);
+				this.renderNav();
+			});
 		} else {
 			const picked = (this.answers.get(q.id) as number[] | undefined) ?? [];
 			q.options.forEach((option, i) => {
@@ -572,14 +602,16 @@ export class StudyView extends ItemView {
 				input.addEventListener('change', () => {
 					const now = (this.answers.get(q.id) as number[] | undefined) ?? [];
 					this.answers.set(q.id, q.type === 'single_choice' ? [i] : input.checked ? [...now, i] : now.filter((n) => n !== i));
+					this.renderNav();
 				});
 				this.markdown(label, option);
 			});
 		}
-		if (!result) return;
+		if (!result) return card;
 		const answer = card.createDiv({ cls: 'nomanotes-nested' });
 		if (result.feedback) answer.createDiv({ text: result.feedback });
 		this.markdown(answer, q.sampleAnswer, 'nomanotes-muted');
+		return card;
 	}
 
 	private async checkAnswers(questions: Question[]) {
